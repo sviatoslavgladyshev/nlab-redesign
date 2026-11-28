@@ -1,12 +1,19 @@
 // Shared pieces of the wiki app: DOM helpers, the page header (title, meta, actions), buttons and toasts.
 import { icons } from '../../ui/app.js';
 import { esc } from '../../core/nlab.js';
+import { ambientGraph } from '../../ui/ambient-graph.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 export const params = new URLSearchParams(location.search);
 
-export function setHero({ title, crumb, meta = '', actions = '' }) {
+// Hub views (recent changes, all pages, search…) get a living header; articles stay calm.
+let stopArt = null, artMode = null;
+export function setHero({ title, crumb, meta = '', actions = '', art = null }) {
+  if (art !== artMode) {
+    stopArt?.(); stopArt = null; artMode = art;
+    if (art) stopArt = ambientGraph($('.a-hero'), { mode: art });
+  }
   document.title = `${title} — nLab`;
   $('#a-title').textContent = title;
   $('#crumb-current').textContent = crumb ?? title;

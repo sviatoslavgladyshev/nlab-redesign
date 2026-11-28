@@ -105,7 +105,22 @@ a:hover .h-more svg { transform: translateX(4px); }
 .h-numbers-in > div { padding: 30px 24px; border-left: 1px solid var(--rule); }
 .h-numbers-in > div:first-child { border-left: 0; padding-left: 0; }
 .h-numbers b { display: block; font: 600 clamp(30px, 3.4vw, 44px)/1 var(--display); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.h-numbers span { display: block; margin-top: 8px; font: 14.5px/1.4 var(--ui); color: var(--muted); }
+.h-numbers-in > div > span { display: block; margin-top: 8px; font: 14.5px/1.4 var(--ui); color: var(--muted); }
+.h-numbers b .cu-val { text-align: start; }
+/* a short accent rule under each number fills as it counts */
+.h-numbers b.cu { padding-bottom: 14px; }
+.h-numbers b.cu::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40px; height: 3px; border-radius: 2px;
+  background: var(--primary); transform: scaleX(var(--cu-p, 1)); transform-origin: left center; }
+.h-numbers-in > div:not(:has(.cu)) b { padding-bottom: 14px; }
+/* cells rise in one after another, in step with their numbers (browsers without scroll-driven animations;
+   the others get the theme's scroll-linked rise) */
+@media (prefers-reduced-motion: no-preference) { @supports not (animation-timeline: view()) {
+  .h-numbers.is-armed .h-numbers-in > div { opacity: 0; transform: translateY(14px); transition: opacity .7s var(--ease, ease), transform .7s var(--ease, ease); }
+  .h-numbers.is-in .h-numbers-in > div { opacity: 1; transform: none; }
+  .h-numbers.is-in .h-numbers-in > div:nth-child(2) { transition-delay: .14s; }
+  .h-numbers.is-in .h-numbers-in > div:nth-child(3) { transition-delay: .28s; }
+  .h-numbers.is-in .h-numbers-in > div:nth-child(4) { transition-delay: .42s; }
+} }
 @media (max-width: 760px) { .h-numbers-in { grid-template-columns: 1fr 1fr; } .h-numbers-in > div { border-left: 0; padding: 22px 0; } .h-numbers-in > div:nth-child(n+3) { border-top: 1px solid var(--rule); } }
 
 /* fields bento */
@@ -128,6 +143,50 @@ a:hover .h-more svg { transform: translateX(4px); }
 .h-field.f-all .hf-ic { background: var(--paper-2); color: var(--primary); }
 .h-field.f-all span:not(.hf-ic) { font: 14px var(--ui); color: var(--muted); }
 .h-field .hf-go { position: absolute; right: 22px; bottom: 24px; width: 22px; height: 22px; color: var(--primary); }
+
+/* living field pictures (field-art.js): small, quiet, and mostly still */
+.h-field > * { position: relative; z-index: 1; }
+.h-field > .hf-ic { position: absolute; }
+.h-field > .fa { position: absolute; z-index: 0; top: 18px; right: 18px; width: min(38%, 140px); height: auto; color: #fff; opacity: .42; pointer-events: none;
+  fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  transition: opacity .5s; }
+.h-field:hover > .fa { opacity: .7; }
+.h-field.f-big > .fa { top: 40px; right: 36px; width: min(42%, 260px); }
+.h-field.f-wide > .fa { top: 50%; right: 32px; width: auto; height: 62%; transform: translateY(-50%); }
+.fa text { fill: currentColor; stroke: none; font: italic 500 22px var(--display); text-anchor: middle; }
+.fa.is-paused, .fa.is-paused * { animation-play-state: paused !important; }
+/* category theory: the square draws itself once, then commutes */
+.fa-0 .fa-arrows path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fa-draw 1.4s cubic-bezier(.6, 0, .3, 1) forwards; animation-delay: calc(.3s + var(--i) * .35s); }
+.fa-0 .fa-arrows .fa-diag { stroke-dasharray: .04 .03 !important; stroke-width: 1.6; opacity: 0; animation: fa-show 1s ease forwards 2s; }
+@keyframes fa-draw { to { stroke-dashoffset: 0; } }
+@keyframes fa-show { to { opacity: 1; } }
+.fa-0 .fa-check { fill: currentColor; stroke: none; opacity: 0; animation: fa-show .8s ease forwards 2.6s; }
+/* homotopy: the loop deforms slowly, the base point stays put */
+.fa-2 .fa-loop { stroke-width: 2.6; }
+.fa-2 .fa-ghost { stroke-width: 1.2; stroke-dasharray: 3 5; opacity: .4; }
+.fa-2 .fa-base { fill: currentColor; stroke: none; }
+/* physics: still orbits, slow electrons */
+.fa-9 .fa-orbits { stroke-width: 1.5; opacity: .8; }
+.fa-9 .fa-electrons circle, .fa-9 .fa-nucleus { fill: currentColor; stroke: none; }
+/* logic: the proof builds once, from the leaves to the turnstile */
+.fa-6 .fa-proof > g { opacity: 0; animation: fa-show .7s ease-out forwards; animation-delay: calc(.3s + var(--i) * .35s); }
+.fa-6 .fa-rule { stroke-width: 1.6; }
+.fa-6 text { font: 600 34px var(--ui); font-style: normal; }
+/* geometry: a slowly turning globe */
+.fa-3 .fa-eq { stroke-width: 1.2; opacity: .55; }
+.fa-3 .fa-mer { stroke-width: 1.5; }
+.fa-3 .fa-pt { fill: currentColor; stroke: none; }
+/* algebra: C6 acts on a still hexagon — the marker steps from vertex to vertex */
+.fa-1 .fa-star { stroke-width: 1.2; opacity: .5; }
+.fa-1 .fa-hex circle { fill: currentColor; stroke: none; opacity: .8; }
+.fa-1 .fa-act { fill: none; stroke-width: 2.4; }
+.fa-1 .fa-label { font-size: 20px; opacity: .85; }
+@media (max-width: 560px) { .h-field > .fa { width: min(34%, 120px); opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .fa *, .fa { animation: none !important; }
+  .fa-0 .fa-arrows path { stroke-dashoffset: 0; }
+  .fa-6 .fa-proof > g, .fa-0 .fa-check, .fa-0 .fa-diag { opacity: 1; }
+}
 @media (max-width: 980px) { .h-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 170px; } }
 @media (max-width: 560px) { .h-bento { grid-template-columns: 1fr; } .h-field.f-big, .h-field.f-wide { grid-column: auto; grid-row: auto; } .h-field.f-big { min-height: 230px; } }
 
@@ -207,3 +266,33 @@ body.home .nav.scrolled { background: color-mix(in srgb, var(--paper) 62%, trans
 body.home .nav .nav-search { background: color-mix(in srgb, var(--paper-2) 70%, transparent); }
 body.home .hero-v3 { min-height: 100svh; padding-top: calc(64px + 56px); }
 @media (max-width: 860px) { body.home .nav { margin-bottom: -60px; } body.home .hero-v3 { min-height: 100svh; padding-top: calc(60px + 32px); } }
+
+/* "Happening now": edits slide in one after another; the fallback line reads as text, not as a row */
+.h-edits .edits-loading { padding: 14px 4px; font: 14.5px/1.5 var(--ui); color: var(--muted); }
+.h-edits .edits-loading a { display: inline; padding: 0; color: var(--primary); font-weight: 600; }
+.h-edits .edits-loading a:hover { background: none; text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) {
+  .h-edits li:not(.edits-loading) { animation: edit-in .6s var(--ease) both; }
+  .h-edits li:nth-child(2) { animation-delay: .08s; } .h-edits li:nth-child(3) { animation-delay: .16s; }
+  .h-edits li:nth-child(4) { animation-delay: .24s; } .h-edits li:nth-child(5) { animation-delay: .32s; } .h-edits li:nth-child(6) { animation-delay: .4s; }
+}
+@keyframes edit-in { from { opacity: 0; transform: translateX(14px); } }
+.h-edits a { position: relative; }
+.h-edits a::before { content: ""; position: absolute; left: -10px; top: 16px; bottom: 16px; width: 3px; border-radius: 3px; background: var(--primary); transform: scaleY(0); transition: transform .25s var(--ease); }
+.h-edits a:hover::before { transform: scaleY(1); }
+
+/* featured article: the live Hopf fibration (hopf.js) replaces the still picture */
+.h-feature figure { position: relative; }
+.h-feature figure.is-live { background: radial-gradient(70% 90% at 50% 45%, #1b2340 0%, #0b0d16 70%); }
+.h-feature figure.is-live img { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.hopf-canvas { position: absolute; inset: 0; display: block; }
+.h-feature figure.is-live::after { content: "S¹ ↪ S³ → S²"; position: absolute; left: 18px; bottom: 16px; padding: 5px 12px; border-radius: 999px;
+  font: italic 500 14px var(--display); letter-spacing: .02em; color: rgba(255, 255, 255, .88); background: rgba(255, 255, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .16); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+/* phones: rows grow with their tile (the big tile is taller than a row), and pictures step back from the titles */
+@media (max-width: 560px) {
+  .h-bento { grid-auto-rows: minmax(170px, auto); }
+  .h-field.f-big > .fa { top: 20px; right: 18px; width: 36%; }
+  .h-field.f-wide > .fa { top: 20px; right: 18px; height: auto; width: 30%; transform: none; }
+}

@@ -130,6 +130,32 @@ section { position: relative; }
 .reveal.in { opacity: 1; transform: none; }
 .reveal.d1 { transition-delay: .08s; } .reveal.d2 { transition-delay: .16s; } .reveal.d3 { transition-delay: .24s; }
 
+/* ---------- Section header with a living background (src/ui/ambient-graph.js) ---------- */
+html .band.band { position: relative; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(900px 420px at 92% -10%, color-mix(in srgb, var(--primary) 13%, transparent), transparent 70%),
+    radial-gradient(700px 320px at 62% 130%, color-mix(in srgb, #2a7a3b 8%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--paper), color-mix(in srgb, var(--paper-2) 70%, var(--paper))); }
+.band-art { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 22%, rgba(0, 0, 0, .3) 48%, #000 74%);
+  mask-image: linear-gradient(90deg, transparent 22%, rgba(0, 0, 0, .3) 48%, #000 74%);
+  opacity: 0; animation: band-in 1.2s var(--ease) .1s forwards; }
+@keyframes band-in { to { opacity: 1; } }
+.band .title { text-wrap: balance; }
+/* inputs and quiet buttons on top of the picture get a glassy surface so they stay legible */
+.band .lib-search, .band .f-search, .band .tbtn:not(.primary) { background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+@media (max-width: 760px) { .band-art { -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, .15)); mask-image: linear-gradient(180deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, .15)); } }
+@media (prefers-reduced-motion: reduce) { .band-art { animation: none; opacity: 1; } }
+
+/* ---------- Count-up numbers (src/ui/count-up.js) ---------- */
+/* A hidden copy of the final value holds the width; the moving digits sit on top of it. */
+.cu { position: relative; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cu-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cu-box { display: inline-grid; }
+.cu-ghost, .cu-val { grid-area: 1 / 1; }
+.cu-ghost { visibility: hidden; }
+.cu-val { text-align: end; }
+
 /* ---------- Hero ---------- */
 .hero { padding: 72px 0 64px; }
 .hero-grid { display: grid; grid-template-columns: 1.08fr 1fr; gap: 56px; align-items: center; }

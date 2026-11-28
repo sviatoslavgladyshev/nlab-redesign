@@ -510,3 +510,11 @@ html.cq-vt-person::view-transition-new(root) { animation: cq-rise 380ms 60ms cub
 ::view-transition-image-pair(cq-avatar) { border-radius: 30px; overflow: hidden; }
 @keyframes cq-rise { from { opacity: 0; transform: translateY(14px); } }
 .cqts-page .cq-hero .crumbs { display: none; }
+
+/* research cards: live pictures (pillar-art.js); the still ones stay underneath as the no-JS fallback */
+.cq-pillar-art .cq-live { position: absolute; inset: 0; display: block; }
+.cq-pillar-art.is-live > svg, .cq-pillar-art.is-live > img { opacity: 0; }
+.cq-pillar-art.photo.is-live::after { content: "simulated · two condensates interfering"; position: absolute; right: 12px; bottom: 10px; padding: 3px 10px; border-radius: 999px;
+  font: 500 11.5px var(--ui); color: rgba(255, 255, 255, .85); background: rgba(0, 0, 0, .35); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.cq-pillar:hover .cq-live { filter: brightness(1.08) saturate(1.1); }
+.cq-live { transition: filter .4s; }
