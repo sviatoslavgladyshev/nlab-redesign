@@ -5,7 +5,7 @@ import { latestEdits } from '../../core/forum-data.js';
 import { $, setHero, link } from './shell.js';
 
 export async function renderRecent() {
-  setHero({ title: 'Recent changes', crumb: 'Recent changes', meta: 'Every edit to the nLab is announced in the forum, with its author’s summary.', actions: link('Discussions', 'messages-square', 'forum/') });
+  setHero({ art: 'edits', title: 'Recent changes', crumb: 'Recent changes', meta: 'Every edit to the nLab is announced in the forum, with its author’s summary.', actions: link('Discussions', 'messages-square', 'forum/') });
   const edits = await latestEdits(80);
   const body = $('#a-body');
   body.classList.add('loaded', 'is-search');

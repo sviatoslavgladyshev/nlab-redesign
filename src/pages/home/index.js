@@ -7,6 +7,9 @@ import { attachSuggest, randomPage, loadNames, pageExists } from '../../ui/sugge
 import { latestEdits } from '../../core/forum-data.js';
 import credits from '../../data/credits.json';
 import { heroField } from './knowledge-graph.js';
+import { countUp } from '../../ui/count-up.js';
+import { fieldArt } from './field-art.js';
+import { hopfFigure } from './hopf.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -16,9 +19,23 @@ const cqtsAnchors = ['cqts', 'Symposium2026', 'CQTSSymposium2026Materials', 'Gla
 const hash = decodeURIComponent(location.hash.slice(1));
 if (cqtsAnchors.includes(hash)) location.replace(`cqts/${location.search}${hash === 'cqts' ? '' : `#${hash}`}`);
 
+/* ---------- Count-up numbers (count from 0 when they scroll into view) ---------- */
+const heroStats = [...document.querySelectorAll('.stat-pages')];
+heroStats.forEach((el) => countUp(el, undefined, { delay: 250, duration: 1500 }));
+const stripStats = [...document.querySelectorAll('.h-numbers [data-count]')];
+stripStats.forEach((el, i) => countUp(el, undefined, { delay: i * 140 }));
+// The strip's cells rise in one after another, together with their numbers.
+const strip = document.querySelector('.h-numbers');
+if (strip && 'IntersectionObserver' in window) {
+  strip.classList.add('is-armed');
+  const sio = new IntersectionObserver(([e]) => { if (e.isIntersecting) { strip.classList.add('is-in'); sio.disconnect(); } },
+    { threshold: 0.6, rootMargin: '0px 0px -6% 0px' });
+  sio.observe(strip);
+}
+
 /* ---------- Page count ---------- */
 loadIndex().then(({ count }) => {
-  if (count) document.querySelectorAll('.stat-pages').forEach((el) => { el.textContent = count.toLocaleString('en-US'); });
+  if (count) heroStats.forEach((el) => countUp(el, count));
 });
 
 /* ---------- Random page ---------- */
@@ -52,7 +69,7 @@ async function renderEdits() {
     const edits = await latestEdits(6);
     if (!edits.length) throw new Error('empty');
     list.innerHTML = edits.map((e) => `<li><a href="${esc(pageUrl(e.page))}" title="${esc(e.summary || '')}"><b>${esc(displayTitle(e.page))}</b><time>${esc(rel(e.when))}</time><span>${esc(e.author || 'anonymous')}${e.summary ? ` — ${esc(e.summary.slice(0, 70))}${e.summary.length > 70 ? '…' : ''}` : ''}</span></a></li>`).join('');
-    $('#edits-when').textContent = '';
+    $('#edits-when')?.replaceChildren();
   } catch {
     list.innerHTML = '<li class="edits-loading">Recent edits are listed under <a href="recent">Recent changes</a>.</li>';
   }
@@ -78,6 +95,7 @@ async function renderFeatured() {
   } catch { /* keep the static fallback text */ }
 }
 renderFeatured();
+hopfFigure(document.querySelector('.h-feature figure'));
 
 /* ---------- "Try it" editor demo ---------- */
 const tryBox = $('#try');
@@ -105,7 +123,9 @@ document.querySelectorAll('img[data-credit]').forEach((img) => {
   if (c) img.title = `${c.title} — ${c.author || 'Wikimedia Commons'} (${c.license})`;
 });
 const list = $('#credits-list');
-if (list) list.innerHTML = Object.values(credits).map((c) => `
+const shown = [...new Set([...document.querySelectorAll('img[data-credit]')].map((img) => img.dataset.credit))].map((k) => credits[k]).filter(Boolean);
+if (list && !shown.length) list.closest('details')?.remove();
+else if (list) list.innerHTML = shown.map((c) => `
   <li><a href="${esc(c.source)}" target="_blank" rel="noopener">${esc(c.title)}</a> — ${esc(c.author || 'unknown')}, ${c.licenseUrl ? `<a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}</li>`).join('');
 
 /* ---------- Full-screen hero: the constellation of concepts ---------- */
@@ -114,16 +134,25 @@ if (heroEl) heroField(heroEl);
 
 /* ---------- Numbers and field counts from the library index ---------- */
 fetch('snapshot/library.json').then((r) => r.json()).then((lib) => {
-  const fmt = (n) => n.toLocaleString('en-US');
-  const set = (k, v) => document.querySelectorAll(`[data-count="${k}"]`).forEach((el) => { el.textContent = v; });
-  set('pages', fmt(lib.pages.length));
-  set('people', fmt(lib.pages.filter((p) => p[1] === 'p').length));
+  const set = (k, v) => document.querySelectorAll(`[data-count="${k}"]`).forEach((el) => countUp(el, v));
+  set('pages', lib.pages.length);
+  set('people', lib.pages.filter((p) => p[1] === 'p').length);
   const top = lib.pages.reduce((m, p) => (p[2] > m[2] ? p : m), lib.pages[0]);
-  document.querySelectorAll('[data-count="links"]').forEach((el) => { el.textContent = fmt(top[2]); el.nextElementSibling.textContent = `pages link to “${displayTitle(top[0])}”`; });
+  set('links', top[2]);
+  document.querySelectorAll('[data-count="links"]').forEach((el) => { el.nextElementSibling.textContent = `pages link to “${displayTitle(top[0])}”`; });
   const counts = lib.fields.map(() => 0);
   lib.pages.forEach((p) => new Set(p[3].map((s) => lib.subs[s][1])).forEach((f) => { if (f >= 0) counts[f] += 1; }));
-  document.querySelectorAll('.hf-n[data-field]').forEach((el) => { el.textContent = `${fmt(counts[+el.dataset.field] || 0)} pages`; });
+  document.querySelectorAll('.hf-n[data-field]').forEach((el, i) => {
+    const n = counts[+el.dataset.field] || 0;
+    el.textContent = '';
+    const num = document.createElement('span');
+    el.append(num, n === 1 ? ' page' : ' pages');
+    countUp(num, n, { delay: (i % 4) * 90, duration: 1300 });
+  });
 }).catch(() => {});
+
+/* living pictures on the field tiles */
+fieldArt();
 
 /* light that follows the pointer on the field tiles */
 document.querySelectorAll('.h-field').forEach((el) => el.addEventListener('pointermove', (e) => {

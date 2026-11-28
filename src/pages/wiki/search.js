@@ -81,7 +81,7 @@ export async function renderSearch(q0) {
   const header = () => {
     const n = st.hits.length;
     setHero({
-      title: st.q ? `“${st.q}”` : 'Search', crumb: 'Search',
+      art: 'calm', title: st.q ? `“${st.q}”` : 'Search', crumb: 'Search',
       meta: st.q ? `${n.toLocaleString()} page${n === 1 ? '' : 's'}${st.disc.length ? ` · ${st.disc.length} forum discussion${st.disc.length === 1 ? '' : 's'}` : ''}` : 'Search every page of the nLab',
       actions: '',
     });

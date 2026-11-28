@@ -7,6 +7,9 @@ import { FORUM, esc, clean, pageUrl } from '../../core/nlab.js';
 import * as F from '../../core/forum-data.js';
 import { createSourceEditor } from '../../ui/codemirror.js';
 import { openForumSignIn } from '../../ui/account.js';
+import { ambientGraph } from '../../ui/ambient-graph.js';
+
+ambientGraph(document.querySelector('.f-head'), { mode: 'messages' });
 
 const $ = (s, r = document) => r.querySelector(s);
 const main = $('#f-main');

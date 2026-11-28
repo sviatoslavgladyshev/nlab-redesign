@@ -232,12 +232,20 @@ $$('form.signup').forEach((f) => {
   const email = f.querySelector('input[type="email"]');
   const note = f.querySelector('.signup-note');
   if (!UPDATES_ENDPOINT && !dbEnabled) note.textContent = 'Prototype: sign-ups are kept in this browser until a mailing list is connected.';
+  const baseNote = note.textContent;
+  note.setAttribute('aria-live', 'polite');
+  const row = email.closest('.signup-row');
+  const fail = (msg) => { note.textContent = msg; note.classList.add('is-error'); row.classList.add('is-invalid'); email.setAttribute('aria-invalid', 'true'); };
+  email.addEventListener('input', () => {
+    if (!note.classList.contains('is-error')) return;
+    note.textContent = baseNote; note.classList.remove('is-error'); row.classList.remove('is-invalid'); email.removeAttribute('aria-invalid');
+  });
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!email.checkValidity() || !email.value.trim()) {
       email.closest('.signup-row').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 240);
       email.focus();
-      note.textContent = 'Please enter a valid email address.';
+      fail('Please enter a valid email address.');
       return;
     }
     const topics = [...f.querySelectorAll('input[name="topic"]:checked')].map((i) => i.value);
@@ -254,7 +262,7 @@ $$('form.signup').forEach((f) => {
       f.classList.add('done');
       f.querySelector('.signup-ok span').textContent = `Thanks — updates will go to ${email.value.trim()}.`;
     } catch {
-      note.textContent = 'Sorry, that didn’t work. Please try again in a moment.';
+      fail('Sorry, that didn’t work. Please try again in a moment.');
       stop();
     }
   });

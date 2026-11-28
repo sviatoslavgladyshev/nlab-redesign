@@ -8,6 +8,9 @@ import 'katex/dist/katex.min.css';
 import { esc, pageUrl, displayTitle } from '../../core/nlab.js';
 import { fillPreview } from '../../ui/preview.js';
 import { isExcludedPage } from '../../core/page-visibility.js';
+import { ambientGraph } from '../../ui/ambient-graph.js';
+
+ambientGraph(document.querySelector('.lib-head'), { mode: 'fields' });
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -56,6 +59,7 @@ function matches(p, { kind = state.kind, field = state.field, sub = state.sub, q
   return true;
 }
 
+let lastKey = '', lastShown = 0; // what the grid showed last time, so "show more" animates only new cards
 function render() {
   if (!LIB) return;
   const q = state.q.toLowerCase();
@@ -111,8 +115,15 @@ function render() {
     ${state.q ? `<a class="tbtn primary" href="${esc(pageUrl(state.q, 'new'))}"><i data-lucide="file-plus-2"></i><span>Write a page “${esc(state.q)}”</span></a>` : ''}</div>`);
   $('#lib-more').hidden = list.length <= state.shown;
   $('#lib-more span').textContent = `Show more (${(list.length - state.shown).toLocaleString()} left)`;
-  grid.classList.remove('swap-in'); void grid.offsetWidth; grid.classList.add('swap-in');
-  $$('.lib-card', grid).forEach((c) => previewIO.observe(c));
+  // A filter or sort change animates the whole grid; loading more animates just the new cards.
+  const key = JSON.stringify([state.kind, state.field, state.sub, state.q, state.sort, state.letter]);
+  const more = key === lastKey;
+  if (!more) { grid.classList.remove('swap-in'); void grid.offsetWidth; grid.classList.add('swap-in'); }
+  $$('.lib-card', grid).forEach((c, i) => {
+    previewIO.observe(c);
+    if (more && i >= lastShown) { c.classList.add('is-new'); c.style.setProperty('--k', i - lastShown); }
+  });
+  lastKey = key; lastShown = items.length;
   icons();
   writeUrl();
 }

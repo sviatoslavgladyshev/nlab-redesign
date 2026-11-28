@@ -3,6 +3,11 @@ import '../../ui/app.js';
 import './cqts.css';
 import credits from '../../data/credits.json';
 import { icons } from '../../ui/app.js';
+import { braidArt, becArt } from './pillar-art.js';
+
+/* research cards: a braid that keeps braiding, a condensate that keeps interfering */
+braidArt(document.querySelector('.cq-pillar.theory .cq-pillar-art'));
+becArt(document.querySelector('.cq-pillar.labs .cq-pillar-art'));
 
 /* ---------- People: official CQTS / NYU profile facts ---------- */
 const PEOPLE = {
