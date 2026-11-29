@@ -7,9 +7,10 @@ import { FORUM, esc, clean, pageUrl } from '../../core/nlab.js';
 import * as F from '../../core/forum-data.js';
 import { createSourceEditor } from '../../ui/codemirror.js';
 import { openForumSignIn } from '../../ui/account.js';
-import { ambientGraph } from '../../ui/ambient-graph.js';
+import { correspondence } from './correspondence.js';
 
-ambientGraph(document.querySelector('.f-head'), { mode: 'messages' });
+// Header: the latest words from the discussion, one quotation at a time (the library has the data figure)
+correspondence(document.querySelector('#f-fig'));
 
 const $ = (s, r = document) => r.querySelector(s);
 const main = $('#f-main');

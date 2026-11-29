@@ -484,18 +484,19 @@ img.cq-av.photo { object-position: 50% 18%; }
   .cq-mats { grid-template-columns: 1fr; }
 }
 
-/* the right page is visible from the first paint (set by the inline script at the top of <body>) */
+/* the right page is visible from the first paint (set by the inline script at the top of <body>);
+   research shows the materials too, and the old archive address shows the series */
 html[data-cq="home"] .cqts-section[data-page]:not([data-page=""]):not([data-page="research"]),
 html[data-cq="profile"] .cqts-section[data-page],
-html[data-cq="research"] .cqts-section[data-page]:not([data-page="research"]),
+html[data-cq="research"] .cqts-section[data-page]:not([data-page="research"]):not([data-page="materials"]),
 html[data-cq="people"] .cqts-section[data-page]:not([data-page="people"]),
 html[data-cq="symposium-2026"] .cqts-section[data-page]:not([data-page="symposium-2026"]),
-html[data-cq="materials"] .cqts-section[data-page]:not([data-page="materials"]),
+html[data-cq="materials"] .cqts-section[data-page]:not([data-page="research"]):not([data-page="materials"]),
 html[data-cq="activities"] .cqts-section[data-page]:not([data-page="activities"]),
 html[data-cq="colloquium"] .cqts-section[data-page]:not([data-page="colloquium"]),
 html[data-cq="events"] .cqts-section[data-page]:not([data-page="events"]),
 html[data-cq="get-involved"] .cqts-section[data-page]:not([data-page="get-involved"]),
-html[data-cq="archive"] .cqts-section[data-page]:not([data-page="archive"]) { display: none !important; }
+html[data-cq="archive"] .cqts-section[data-page]:not([data-page="activities"]) { display: none !important; }
 html[data-cq="profile"] #person-profile { display: block !important; }
 html[data-cq]:not([data-cq="profile"]) #person-profile { display: none !important; }
 /* no scroll-reveal on the center pages: content is simply there */

@@ -82,15 +82,15 @@ for (const [name, kind] of ranked.filter(Boolean)) {
 
 // CQTS pages
 const CQTS = {
-  research: ['Research', 'Topological order, quantum materials, sensing and computing: the two research directions of the Center for Quantum and Topological Systems at NYU Abu Dhabi.'],
+  research: ['Research', 'Topological order, quantum materials, sensing and computing at the Center for Quantum and Topological Systems, NYU Abu Dhabi, with slides, videos and papers from every series.'],
   people: ['People', 'The director, principal investigators, investigators, researchers and alumni of the Center for Quantum and Topological Systems at NYU Abu Dhabi.'],
   'symposium-2026': ['Research Symposium 2026', 'Talks, slides and papers from the CQTS Research Symposium 2026, led by Urs Schreiber on new pathways to topological order.'],
-  materials: ['Materials', 'Slides, videos and papers from every CQTS series: conferences and workshops, the Quantum Colloquium and the Geometry, Topology & Physics Seminar.'],
-  activities: ['Activities', 'The recurring series of the Center for Quantum and Topological Systems: Quantum Colloquium, GTP Seminar, conferences and external presentations.'],
+  materials: ['Research', 'Slides, videos and papers from every CQTS series, on the research page.'], // old address, opens the research page
+  activities: ['Series', 'The recurring series of the Center for Quantum and Topological Systems: Quantum Colloquium, GTP Seminar, conferences and external presentations, with their full record on the nLab.'],
   colloquium: ['Quantum Colloquium', 'Recent speakers of the CQTS Quantum Colloquium at NYU Abu Dhabi, on quantum light, matter and computation.'],
   events: ['Events', 'Conferences, workshops and training programs of the Center for Quantum and Topological Systems at NYU Abu Dhabi.'],
   'get-involved': ['Get involved', 'Attend CQTS talks, join the Summer Training Program, or contribute to the nLab.'],
-  archive: ['Archive', 'The complete record of every CQTS series, kept on the nLab.'],
+  archive: ['Series', 'The recurring series of the Center for Quantum and Topological Systems and their full record on the nLab.'], // old address, opens the series page
 };
 const cqShell = await read('cqts/index.html');
 urls.push(`${SITE}cqts/`);

@@ -1,5 +1,5 @@
 // CQTS research cards: live pictures instead of still ones.
-//   braidArt — three strands braiding without end: crossings
+//   braidArt — three unbroken strands braiding without end: crossings
 //              alternate σ₁, σ₂⁻¹, and the over-strand really passes over (a gap is cut in the under one).
 //   becArt   — a simulated Bose–Einstein condensate in false colour: two clouds overlap and interfere,
 //              the fringes drift with the relative phase, and the cloud "breathes" (its lowest collective mode).
@@ -30,7 +30,8 @@ function loop(el, canvas, draw) {
 }
 
 /* ---------------- braid ---------------- */
-const STRAND = ['#c9b6ec', '#ffffff', '#8fb0ff'];
+// strands drawn in ink on the page (light), or light on dark: a line figure either way
+const strandColours = () => (document.documentElement.dataset.mode === 'dark' ? ['#c9b6ec', '#e8e2f5', '#8fb0ff'] : ['#9b7fd1', '#57068c', '#3a5fc4']);
 // σ₁ σ₂⁻¹ repeated: its permutation is a 3-cycle, so after 6 crossings every strand is back in place
 const WORD = [[0, 1], [1, -1], [0, 1], [1, -1], [0, 1], [1, -1]];
 
@@ -44,11 +45,13 @@ export function braidArt(el) {
 
   loop(el, canvas, (ctx, W, H, t) => {
     ctx.clearRect(0, 0, W, H);
+    const STRAND = strandColours();
     const L = Math.max(90, W / 3.4); // width of one crossing
     const slots = [0.24, 0.5, 0.76].map((k) => H * k);
     const lw = Math.max(5, H * 0.035);
     const shift = (t * 26) % (L * WORD.length); // the braid flows to the left
-    const first = -1, last = Math.ceil(W / L) + 2;
+    // the visible crossings move with the shift: start one before the left edge, end one past the right
+    const first = Math.floor(shift / L) - 1, last = first + Math.ceil(W / L) + 2;
     // which strand sits in which slot at crossing number k (k may be negative)
     const permAt = (k) => {
       const n = ((k % 6) + 6) % 6;
@@ -77,12 +80,7 @@ export function braidArt(el) {
       const down = [s, s + 1], up = [s + 1, s];
       const [under, over] = sign > 0 ? [up, down] : [down, up];
       path(under[0], under[1]); ctx.strokeStyle = STRAND[p[under[0]]]; ctx.lineWidth = lw; ctx.stroke();
-      // cut a gap in the under-strand around the crossing only (butt ends, so nothing else is nicked)
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.lineCap = 'butt';
-      path(over[0], over[1], 0.3, 0.7); ctx.lineWidth = lw * 2.6; ctx.stroke();
-      ctx.lineCap = 'round';
-      ctx.globalCompositeOperation = 'source-over';
+      // the over-strand is drawn last, on top: every line stays unbroken from edge to edge
       path(over[0], over[1]); ctx.strokeStyle = STRAND[p[over[0]]]; ctx.lineWidth = lw; ctx.stroke();
     }
   });

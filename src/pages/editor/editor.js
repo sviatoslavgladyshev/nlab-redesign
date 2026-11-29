@@ -316,7 +316,7 @@ class Workspace {
     const source = withoutBibliography(this.source);
     const words = source.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$|\+--.*|=--|\[\[!.*?\]\]|[#*_>`]/g, ' ').split(/\s+/).filter(Boolean).length;
     const formulas = (source.match(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g) || []).length;
-    $('#ws-words').textContent = `${words.toLocaleString()} words · ${formulas.toLocaleString()} formulas`;
+    $('#ws-words').textContent = `${words.toLocaleString()} ${words === 1 ? 'word' : 'words'} · ${formulas.toLocaleString()} ${formulas === 1 ? 'formula' : 'formulas'}`;
     const { added, removed } = diffLines(this.original, this.source);
     $('#ws-count').textContent = added || removed ? `+${added} −${removed}` : '';
   }

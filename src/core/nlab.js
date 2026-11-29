@@ -51,7 +51,11 @@ export function clean(root, base = ORIGIN) {
     [...el.attributes].forEach((a) => { if (/^on/i.test(a.name) || (a.name === 'href' && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name); });
   });
   root.querySelectorAll('a[href]').forEach((a) => {
-    const h = rewriteHref(a.getAttribute('href'));
+    const orig = a.getAttribute('href');
+    const h = rewriteHref(orig);
+    // Keep the address as written in the source, so the editor can write it back unchanged
+    // (e.g. a link to a page's history must not turn into a link to the page itself).
+    if (h !== orig && !a.dataset.wiki) a.dataset.srcHref = orig;
     a.setAttribute('href', h);
     if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; }
   });
@@ -222,7 +226,6 @@ export const forumDiscussion = (id) => fetchLiveOrSnapshot(`${FORUM_API}/discuss
    Page names are stored in lower case ("topological space"); for display, titles get title case
    and people's names are capitalised — except name particles (ibn, al-, de, van, von…) and small
    words in titles. Words that already contain capitals (nLab, SEAR, K-theory) are left alone. */
-const SMALL = new Set('a an and as at but by for from in into nor of on onto or over per the to under via vs with without'.split(' '));
 const PARTICLES = new Set('ibn bin bint ben bar al el de da di del della dei der den des du dos das van von vom zu zur ter ten te af av la le lo y e'.split(' '));
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 export function displayTitle(name, person = false) {
@@ -238,8 +241,10 @@ export function displayTitle(name, person = false) {
       if (m) return `${m[1]}-${cap(m[2])}`;
       return w.split('-').map(cap).join('-');
     }
-    if (k > 0 && SMALL.has(lower)) return w;
-    if (/^[a-z](-|$)/.test(w)) return w; // n-category, x
+    // Concepts in sentence case, as in papers and reference works: "Dense functor", "Hopf fibration".
+    // Proper names keep their capitals (handled above); only the first word is capitalised.
+    if (k > 0) return w;
+    if (/^[a-z](-|$)/.test(w)) return w; // n-category, p-primary group, x
     return cap(w);
   }).join('');
 }

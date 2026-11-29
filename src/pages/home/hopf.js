@@ -67,7 +67,7 @@ export function hopfFigure(figure) {
     ctx.clearRect(0, 0, W, H);
     const Y = yaw + ly, P = pitch + lp;
     const cy = Math.cos(Y), sy = Math.sin(Y), cp = Math.cos(P), sp = Math.sin(P);
-    const S = Math.min(W, H) * 0.47, cx0 = W / 2, cy0 = H / 2, cam = 3.2;
+    const S = Math.min(W, H) * 0.42, cx0 = W / 2, cy0 = H / 2, cam = 3.2;
     const proj = fibres.map((f) => {
       let zsum = 0;
       const out = f.pts.map(([x, y, z]) => {

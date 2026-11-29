@@ -1,6 +1,7 @@
 // CQTS page: shared behaviour + tab highlighting while scrolling.
 import '../../ui/app.js';
 import './cqts.css';
+import './cqts-science.css'; // the platform's scientific style, in NYU violet
 import credits from '../../data/credits.json';
 import { icons } from '../../ui/app.js';
 import { braidArt, becArt } from './pillar-art.js';
@@ -47,11 +48,10 @@ const PAGES = {
   people: ['People', 'The researchers of the center'],
   'symposium-2026': ['Symposium 2026', 'Research Symposium · 16 November 2026'],
   materials: ['Materials', 'Slides, videos and papers from every series'],
-  activities: ['Activities', 'Seminars, colloquia and meetings'],
+  activities: ['Series', 'Seminars, colloquia and conferences'],
   colloquium: ['Quantum Colloquium', 'Recent speakers'],
   events: ['Events', 'Conferences and workshops'],
   'get-involved': ['Get involved', 'Be part of the conversation'],
-  archive: ['Archive', 'The complete record of every series'],
 };
 const BASE = new URL(document.baseURI).pathname;
 const pageOf = (pathname) => {
@@ -59,13 +59,17 @@ const pageOf = (pathname) => {
   return (rel.match(/^cqts\/([^/?#]+)/) || [])[1] || '';
 };
 let route = pageOf(location.pathname);
+// the archive was merged into the series page
+if (route === 'archive') { route = 'activities'; history.replaceState(null, '', new URL(`cqts/activities/${location.hash}`, document.baseURI)); }
+// materials now live on the research page
+if (route === 'materials') { route = 'research'; history.replaceState(null, '', new URL('cqts/research/#materials', document.baseURI)); }
 let profileSlug = PEOPLE[route] ? route : '';
 let page = profileSlug ? '' : route;
 // Old one-page anchors (#Symposium2026, #SchreiberSymposium2026, #colloquium …) → their pages
 const ANCHORS = { Symposium2026: 'symposium-2026', CQTSSymposium2026Materials: 'symposium-2026', SchreiberSymposium2026: 'symposium-2026',
   GladyshevSymposium2026: 'symposium-2026', GolubSymposium2026: 'symposium-2026', SingSymposium2026: 'symposium-2026', overview: 'research',
   research: 'research', people: 'people', activities: 'activities', colloquium: 'colloquium', events: 'events', join: 'get-involved',
-  archive: 'archive', materials: 'materials' };
+  archive: 'activities', materials: 'research' };
 const hash = decodeURIComponent(location.hash.slice(1));
 if (!page && ANCHORS[hash]) {
   history.replaceState(null, '', new URL(`cqts/${ANCHORS[hash]}/${/Symposium2026$/.test(hash) && hash !== 'Symposium2026' ? `#${hash}` : ''}`, document.baseURI));
@@ -153,21 +157,20 @@ function render(pg) {
   // the top bar shows CQTS as the current section, with the same pill as on hover
   document.querySelector('.nav-links a[href="cqts/"]')?.setAttribute('aria-current', 'page');
   const profile = profileSlug ? PEOPLE[profileSlug] : null;
-  const navPage = ({ 'symposium-2026': 'events', activities: 'events', colloquium: 'events', archive: 'materials' })[pg] || pg;
+  const navPage = ({ 'symposium-2026': 'events', activities: 'events', colloquium: 'events' })[pg] || pg;
   document.querySelectorAll('[data-page]').forEach((el) => {
     if (el.matches('.tabs a')) { el.toggleAttribute('aria-current', el.dataset.page === navPage); if (el.dataset.page === navPage) el.setAttribute('aria-current', 'page'); return; }
     const dp = el.dataset.page;
-    el.hidden = profile ? true : pg ? dp !== pg : !(dp === '' || dp === 'research');
+    el.hidden = profile ? true : pg ? !(dp === pg || (pg === 'research' && dp === 'materials')) : !(dp === '' || dp === 'research');
   });
   document.querySelector('.cq-section-nav')?.remove();
   const sectionLinks = navPage === 'events'
-    ? [['events', 'Events'], ['symposium-2026', 'Symposium 2026'], ['colloquium', 'Colloquium'], ['activities', 'Activities']]
-    : navPage === 'materials' ? [['materials', 'Materials'], ['archive', 'Archive']] : [];
+    ? [['events', 'Events'], ['symposium-2026', 'Symposium 2026'], ['colloquium', 'Colloquium'], ['activities', 'Series']] : [];
   if (sectionLinks.length && !profile) {
     const subnav = document.createElement('nav');
     subnav.className = 'cq-section-nav wrap';
-    subnav.setAttribute('aria-label', navPage === 'events' ? 'Event sections' : 'Material sections');
-    const sectionIcons = { events: 'calendar', 'symposium-2026': 'presentation', colloquium: 'messages-square', activities: 'radio', materials: 'book-open', archive: 'history' };
+    subnav.setAttribute('aria-label', 'Event sections');
+    const sectionIcons = { events: 'calendar', 'symposium-2026': 'presentation', colloquium: 'messages-square', activities: 'radio' };
     subnav.innerHTML = sectionLinks.map(([slug, label]) => `<a href="cqts/${slug}/"${pg === slug ? ' aria-current="page"' : ''}><i data-lucide="${sectionIcons[slug]}" aria-hidden="true"></i>${label}</a>`).join('');
     document.querySelector('.cq-tabs').after(subnav);
   }
@@ -205,20 +208,25 @@ function render(pg) {
 }
 render(page);
 if (profileSlug) requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }));
-if (page && location.hash) requestAnimationFrame(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: 'center' }));
+if (page && location.hash) requestAnimationFrame(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: location.hash === '#materials' ? 'start' : 'center' }));
 
 // Switch CQTS pages with a cross-fade and start each destination at the top.
-function go(pg, push = true, profile = '') {
+function go(pg, push = true, profile = '', anchor = '') {
+  const land = () => {
+    const target = anchor && document.getElementById(anchor);
+    if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' }); else scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  };
   if (pg === page && profile === profileSlug) {
-    scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if (push && anchor) history.pushState({ cq: pg, profile }, '', new URL(`cqts/${pg}/#${anchor}`, document.baseURI));
+    land();
     return;
   }
   const swap = () => {
     profileSlug = profile;
     render(pg);
-    scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    land();
   };
-  if (push) history.pushState({ cq: pg, profile }, '', new URL(profile ? `cqts/${profile}/` : pg ? `cqts/${pg}/` : 'cqts/', document.baseURI));
+  if (push) history.pushState({ cq: pg, profile }, '', new URL(profile ? `cqts/${profile}/` : pg ? `cqts/${pg}/${anchor ? `#${anchor}` : ''}` : 'cqts/', document.baseURI));
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { swap(); return; }
   // people ↔ profile: name the card's photo/name/role and the profile's, so they morph into each other
   const person = profile || profileSlug;
@@ -246,10 +254,12 @@ function go(pg, push = true, profile = '') {
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="cqts/"]');
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
-  const pg = pageOf(new URL(a.getAttribute('href'), document.baseURI).pathname);
+  const url = new URL(a.getAttribute('href'), document.baseURI);
+  let pg = pageOf(url.pathname);
+  if (pg === 'materials') pg = 'research';
   if (pg && !PAGES[pg] && !PEOPLE[pg]) return;
   e.preventDefault();
-  go(PEOPLE[pg] ? '' : pg, true, PEOPLE[pg] ? pg : '');
+  go(PEOPLE[pg] ? '' : pg, true, PEOPLE[pg] ? pg : '', decodeURIComponent(url.hash.slice(1)));
 });
 addEventListener('popstate', () => {
   const next = pageOf(location.pathname);
@@ -290,9 +300,9 @@ if (matList) {
   fetch('snapshot/cqts-materials.json').then((r) => r.json()).then((d) => {
     DATA = d.items;
     document.querySelectorAll('.cq-mat-count').forEach((el) => { el.textContent = String(DATA.length); });
-    if (page === 'materials') draw();
+    if (page === 'research') draw();
     const prev = onPageShown;
-    onPageShown = (pg) => { prev(pg); if (pg === 'materials') draw(); };
+    onPageShown = (pg) => { prev(pg); if (pg === 'research') draw(); };
   }).catch(() => { matList.innerHTML = '<p class="cq-loading">Materials could not be loaded.</p>'; });
   document.querySelector('.cq-mat-tools')?.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;

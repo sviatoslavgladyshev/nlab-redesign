@@ -1,6 +1,7 @@
 // nLab redesign — shared behaviour (icons, reveal, nav, search, hero diagram)
 import '../styles/base.css';
 import '../styles/theme.css';
+import '../styles/science.css'; // scientific style for every page but CQTS
 import { attachSuggest } from './suggest.js';
 import { dbEnabled, subscribe } from '../core/db.js';
 import './account.js';
@@ -222,6 +223,12 @@ function conceptDiagram(canvas) {
 }
 const diagram = document.querySelector('canvas.kgraph');
 if (diagram) conceptDiagram(diagram);
+
+/* ---------- Graph paper that answers the pointer (the light itself eases in CSS) ---------- */
+$$('.h-dark, .updates').forEach((el) => el.addEventListener('pointermove', (e) => {
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`);
+}));
 
 /* ---------- Sign up for updates ----------
    Saved to the site's database (the subscribers table; export it from the Supabase dashboard), or posted

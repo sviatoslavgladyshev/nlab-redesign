@@ -124,6 +124,8 @@ function inline(node) {
     else if (tag === 'A') {
       const href = n.getAttribute('href') || '';
       if (!href && n.id) { out += `{#${n.id}}`; continue; }
+      // a link written as [text](url) keeps its url exactly as written (clean() saved it in data-src-href)
+      if (!n.dataset.wiki && n.dataset.srcHref) { out += `[${inner}](${n.dataset.srcHref})`; continue; }
       const wiki = n.dataset.wiki || (href.startsWith('wiki/') ? decodeName(href.slice(5).split(/[#?]/)[0].replace(/\/$/, '')) : null);
       if (wiki) out += inner.trim() === wiki ? `[[${wiki}]]` : `[[${wiki}|${inner.trim()}]]`;
       else out += `[${inner}](${href})`;
