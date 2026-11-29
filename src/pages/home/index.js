@@ -139,6 +139,7 @@ fetch('snapshot/library.json').then((r) => r.json()).then((lib) => {
   set('people', lib.pages.filter((p) => p[1] === 'p').length);
   const top = lib.pages.reduce((m, p) => (p[2] > m[2] ? p : m), lib.pages[0]);
   set('links', top[2]);
+  set('subjects', lib.subs.length);
   document.querySelectorAll('[data-count="links"]').forEach((el) => { el.nextElementSibling.textContent = `pages link to “${displayTitle(top[0])}”`; });
   const counts = lib.fields.map(() => 0);
   lib.pages.forEach((p) => new Set(p[3].map((s) => lib.subs[s][1])).forEach((f) => { if (f >= 0) counts[f] += 1; }));

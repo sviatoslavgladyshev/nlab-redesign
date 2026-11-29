@@ -1,8 +1,8 @@
 // Home: a small living picture on each field tile, drawn in the field's own language.
-//   category theory — a commuting square whose arrows draw themselves once
+//   category theory — the snake identity of an adjunction, a wire that straightens and bends back
 //   homotopy        — a based loop that deforms continuously (a homotopy, literally)
 //   physics         — an atom with electrons on three orbits
-//   logic           — a proof tree that builds itself from the leaves down
+//   logic           — a proof tree that builds itself from the leaves down, again and again
 //   geometry        — a turning globe of meridians
 //   algebra         — the cyclic group C₆ acting on a hexagon: a marker steps from vertex to vertex
 // The pictures are small and slow; the square and the proof draw once and then stay. Animations run
@@ -11,21 +11,19 @@
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg';
 
-const ARROW = `<defs><marker id="fa-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-  <path d="M0 1 L9 5 L0 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
-
 const art = {
-  // X → Y, X → Z, Y → W, Z → W, and the diagonal X → W
-  0: `${ARROW}
-    <g class="fa-obj"><text x="34" y="38">X</text><text x="160" y="38">Y</text><text x="34" y="128">Z</text><text x="160" y="128">W</text></g>
-    <g class="fa-arrows" marker-end="url(#fa-head)">
-      <path pathLength="1" style="--i:0" d="M54 32 H150"/>
-      <path pathLength="1" style="--i:1" d="M40 46 V108"/>
-      <path pathLength="1" style="--i:2" d="M166 46 V108"/>
-      <path pathLength="1" style="--i:3" d="M54 122 H150"/>
-      <path pathLength="1" style="--i:4" class="fa-diag" d="M56 46 L150 108"/>
-    </g>
-    <circle class="fa-check" cx="103" cy="77" r="7"/>`,
+  // the snake (zigzag) identity of an adjunction, as a string diagram: the wire goes up, over the
+  // counit ε, down, under the unit η and up again, and is equal to the straight wire. It straightens
+  // and bends back, slowly; η and ε fade as the wire becomes straight.
+  0: `<path class="fa-ghost" d="M100 132 V8"/>
+    <path class="fa-snake" d="M60 132 C60 105,60 76,60 58 C60 20,100 20,100 58 C100 70,100 72,100 84 C100 122,140 122,140 84 C140 64,140 34,140 8">
+      <animate attributeName="d" dur="12s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.3;.5;.8;1"
+        keySplines="0 0 1 1;.5 0 .3 1;0 0 1 1;.5 0 .3 1" values="M60 132 C60 105,60 76,60 58 C60 20,100 20,100 58 C100 70,100 72,100 84 C100 122,140 122,140 84 C140 64,140 34,140 8;M60 132 C60 105,60 76,60 58 C60 20,100 20,100 58 C100 70,100 72,100 84 C100 122,140 122,140 84 C140 64,140 34,140 8;M100 132 C100 112,100 96,100 86 C100 80,100 77,100 74 C100 72,100 70,100 68 C100 63,100 60,100 56 C100 40,100 24,100 8;M100 132 C100 112,100 96,100 86 C100 80,100 77,100 74 C100 72,100 70,100 68 C100 63,100 60,100 56 C100 40,100 24,100 8;M60 132 C60 105,60 76,60 58 C60 20,100 20,100 58 C100 70,100 72,100 84 C100 122,140 122,140 84 C140 64,140 34,140 8"/></path>
+    <g class="fa-nat">
+      <circle cx="80" cy="30" r="3.6"/><circle cx="120" cy="112" r="3.6"/>
+      <text x="80" y="14">ε</text><text x="120" y="135">η</text>
+      <animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;.3;.42;.86;1" values="1;1;0;0;1"/></g>
+    <g class="fa-obj"><text x="44" y="128">L</text><text x="156" y="16">L</text></g>`,
 
   2: `<path class="fa-loop" d="M100 112 C 52 112 40 60 70 40 C 92 26 124 24 140 44 C 160 70 150 112 100 112 Z">
       <animate attributeName="d" dur="18s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.33;.66;1"

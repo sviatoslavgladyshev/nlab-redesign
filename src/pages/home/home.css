@@ -155,12 +155,12 @@ a:hover .h-more svg { transform: translateX(4px); }
 .h-field.f-wide > .fa { top: 50%; right: 32px; width: auto; height: 62%; transform: translateY(-50%); }
 .fa text { fill: currentColor; stroke: none; font: italic 500 22px var(--display); text-anchor: middle; }
 .fa.is-paused, .fa.is-paused * { animation-play-state: paused !important; }
-/* category theory: the square draws itself once, then commutes */
-.fa-0 .fa-arrows path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fa-draw 1.4s cubic-bezier(.6, 0, .3, 1) forwards; animation-delay: calc(.3s + var(--i) * .35s); }
-.fa-0 .fa-arrows .fa-diag { stroke-dasharray: .04 .03 !important; stroke-width: 1.6; opacity: 0; animation: fa-show 1s ease forwards 2s; }
-@keyframes fa-draw { to { stroke-dashoffset: 0; } }
-@keyframes fa-show { to { opacity: 1; } }
-.fa-0 .fa-check { fill: currentColor; stroke: none; opacity: 0; animation: fa-show .8s ease forwards 2.6s; }
+/* category theory: the snake identity — a zigzag wire that straightens and bends back */
+.fa-0 .fa-snake { stroke-width: 2.6; }
+.fa-0 .fa-ghost { stroke-width: 1.2; stroke-dasharray: 3 5; opacity: .35; }
+.fa-0 .fa-nat circle { fill: currentColor; stroke: none; }
+.fa-0 .fa-nat text { font-size: 15px; }
+.fa-0 .fa-obj text { font-size: 14px; opacity: .75; }
 /* homotopy: the loop deforms slowly, the base point stays put */
 .fa-2 .fa-loop { stroke-width: 2.6; }
 .fa-2 .fa-ghost { stroke-width: 1.2; stroke-dasharray: 3 5; opacity: .4; }
@@ -169,7 +169,8 @@ a:hover .h-more svg { transform: translateX(4px); }
 .fa-9 .fa-orbits { stroke-width: 1.5; opacity: .8; }
 .fa-9 .fa-electrons circle, .fa-9 .fa-nucleus { fill: currentColor; stroke: none; }
 /* logic: the proof builds once, from the leaves to the turnstile */
-.fa-6 .fa-proof > g { opacity: 0; animation: fa-show .7s ease-out forwards; animation-delay: calc(.3s + var(--i) * .35s); }
+.fa-6 .fa-proof > g { opacity: 0; animation: fa-build 10s ease-in-out infinite; animation-delay: calc(var(--i) * .55s); }
+@keyframes fa-build { 0% { opacity: 0; transform: translateY(-5px); } 8%, 70% { opacity: 1; transform: none; } 82%, 100% { opacity: 0; transform: none; } }
 .fa-6 .fa-rule { stroke-width: 1.6; }
 .fa-6 text { font: 600 34px var(--ui); font-style: normal; }
 /* geometry: a slowly turning globe */
@@ -184,8 +185,7 @@ a:hover .h-more svg { transform: translateX(4px); }
 @media (max-width: 560px) { .h-field > .fa { width: min(34%, 120px); opacity: .35; } }
 @media (prefers-reduced-motion: reduce) {
   .fa *, .fa { animation: none !important; }
-  .fa-0 .fa-arrows path { stroke-dashoffset: 0; }
-  .fa-6 .fa-proof > g, .fa-0 .fa-check, .fa-0 .fa-diag { opacity: 1; }
+  .fa-6 .fa-proof > g { opacity: 1; }
 }
 @media (max-width: 980px) { .h-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 170px; } }
 @media (max-width: 560px) { .h-bento { grid-template-columns: 1fr; } .h-field.f-big, .h-field.f-wide { grid-column: auto; grid-row: auto; } .h-field.f-big { min-height: 230px; } }
@@ -277,9 +277,14 @@ body.home .hero-v3 { min-height: 100svh; padding-top: calc(64px + 56px); }
   .h-edits li:nth-child(4) { animation-delay: .24s; } .h-edits li:nth-child(5) { animation-delay: .32s; } .h-edits li:nth-child(6) { animation-delay: .4s; }
 }
 @keyframes edit-in { from { opacity: 0; transform: translateX(14px); } }
-.h-edits a { position: relative; }
-.h-edits a::before { content: ""; position: absolute; left: -10px; top: 16px; bottom: 16px; width: 3px; border-radius: 3px; background: var(--primary); transform: scaleY(0); transition: transform .25s var(--ease); }
-.h-edits a:hover::before { transform: scaleY(1); }
+/* hover reads like a link in running text: the title takes the link colour and a hairline draws under it */
+.h-edits a, .h-edits a:hover { background: none; }
+.h-edits a b { justify-self: start; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size .45s cubic-bezier(.2, .7, .2, 1), color .3s ease; }
+.h-edits a:hover b, .h-edits a:focus-visible b { color: var(--link, var(--primary)); background-size: 100% 1px; }
+.h-edits a time, .h-edits a span { transition: color .3s ease; }
+.h-edits a:hover time { color: var(--muted); }
+.h-edits a:hover span { color: var(--ink-2); }
 
 /* featured article: the live Hopf fibration (hopf.js) replaces the still picture */
 .h-feature figure { position: relative; }

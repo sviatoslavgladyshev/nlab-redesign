@@ -8,9 +8,17 @@ import 'katex/dist/katex.min.css';
 import { esc, pageUrl, displayTitle } from '../../core/nlab.js';
 import { fillPreview } from '../../ui/preview.js';
 import { isExcludedPage } from '../../core/page-visibility.js';
-import { ambientGraph } from '../../ui/ambient-graph.js';
+import { shelf } from './shelf.js';
 
-ambientGraph(document.querySelector('.lib-head'), { mode: 'fields' });
+// Header: the subjects of the current selection as a shelf of volumes; picking one opens it.
+const volumes = shelf(document.querySelector('#lib-fig'), {
+  onPick: (v) => {
+    if (state.sub === v.id) state.sub = null;
+    else { state.field = v.field; state.sub = v.id; }
+    state.shown = PAGE;
+    render();
+  },
+});
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -90,6 +98,12 @@ function render() {
 
   // results
   let list = LIB.pages.filter((p) => matches(p, base));
+  const perSub = new Map();
+  for (const p of LIB.pages) {
+    if (!matches(p, { ...base, sub: null })) continue;
+    for (const sid of p.subs) if (state.field == null || LIB.subs[sid][1] === state.field) perSub.set(sid, (perSub.get(sid) || 0) + 1);
+  }
+  volumes.update([...perSub].map(([id, n]) => ({ id, n, name: LIB.subs[id][0], field: LIB.subs[id][1] })), state.sub);
   if (state.sort === 'az') list.sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
   else list.sort((a, b) => b.inbound - a.inbound || a.name.localeCompare(b.name));
   const letters = state.sort === 'az' ? [...new Set(list.map((p) => letterOf(p.name)))] : [];
@@ -97,8 +111,10 @@ function render() {
   $('#lib-az').innerHTML = letters.map((L) => `<button type="button" data-letter="${L}" aria-pressed="${state.letter === L}">${L}</button>`).join('');
   if (state.sort === 'az' && state.letter) list = list.filter((p) => letterOf(p.name) === state.letter);
 
-  const kindLabel = KINDS.find((k) => k[0] === state.kind)[1].toLowerCase();
-  $('#lib-count').innerHTML = `<b>${list.length.toLocaleString()}</b> ${state.kind === 'all' ? 'pages' : kindLabel}`;
+  // the count reads as a phrase: "8 sandboxes", "1 theorem or result", "20 188 pages"
+  const NOUN = { all: ['page', 'pages'], c: ['concept', 'concepts'], t: ['theorem or result', 'theorems and results'], p: ['person', 'people'], r: ['reference', 'references'], s: ['sandbox', 'sandboxes'] };
+  const [one, many] = NOUN[state.kind] || NOUN.all;
+  $('#lib-count').innerHTML = `<b>${list.length.toLocaleString()}</b> ${list.length === 1 ? one : many}`;
   const chips = [];
   if (state.field != null) chips.push(['field', state.field === -2 ? 'Not yet sorted' : LIB.fields[state.field]]);
   if (state.sub != null) chips.push(['sub', LIB.subs[state.sub][0]]);
@@ -110,7 +126,7 @@ function render() {
 
   const grid = $('#lib-grid');
   const items = list.slice(0, state.shown);
-  const intro = state.kind === 's' ? `<div class="lib-sandbox"><span class="lsb-ic"><i data-lucide="flask-conical"></i></span><div><b>Sandboxes</b><p>Scratch pages where anyone can try out the syntax, test formulas and diagrams, or experiment before writing a real article. Edits here publish directly.</p></div><a class="tbtn primary" href="${esc(pageUrl('Sandbox', 'edit'))}"><i data-lucide="pen-line"></i><span>Open the main sandbox</span></a></div>` : '';
+  const intro = state.kind === 's' ? `<div class="lib-sandbox"><span class="lsb-ic"><i data-lucide="flask-conical"></i></span><div><b>Sandboxes</b><p>Scratch pages for trying out the syntax, formulas and diagrams before writing a real entry. <i>Sandbox</i>, <i>Sandbox2</i> and <i>Sandbox3</i> are open to everyone and your edits there are published directly; the other sandboxes belong to their authors, so changes there are sent as suggestions.</p></div><a class="tbtn primary" href="${esc(pageUrl('Sandbox', 'edit'))}"><i data-lucide="pen-line"></i><span>Open the main sandbox</span></a></div>` : '';
   grid.innerHTML = intro + (items.length ? items.map(card).join('') : `<div class="lib-empty"><p>No pages match these filters.</p>
     ${state.q ? `<a class="tbtn primary" href="${esc(pageUrl(state.q, 'new'))}"><i data-lucide="file-plus-2"></i><span>Write a page “${esc(state.q)}”</span></a>` : ''}</div>`);
   $('#lib-more').hidden = list.length <= state.shown;
@@ -128,9 +144,12 @@ function render() {
   writeUrl();
 }
 
+// the sandboxes anyone may edit directly (the same rule as the editor and the database)
+const OPEN_SANDBOX = /^sandbox\d*$/i;
+
 function card(p) {
   const f = p.fields.find((x) => x >= 0);
-  const tag = p.kind === 's' ? 'Sandbox' : p.kind === 't' ? 'Theorem' : p.kind === 'r' ? 'Reference' : p.kind === 'd' ? 'Disambiguation' : f != null ? LIB.fields[f] : '';
+  const tag = p.kind === 's' ? (OPEN_SANDBOX.test(p.name) ? 'Open sandbox' : 'Personal sandbox') : p.kind === 't' ? 'Theorem' : p.kind === 'r' ? 'Reference' : p.kind === 'd' ? 'Disambiguation' : f != null ? LIB.fields[f] : '';
   const linked = p.inbound ? `${p.kind === 'p' ? 'Cited on' : 'Linked from'} ${p.inbound.toLocaleString()} page${p.inbound === 1 ? '' : 's'}` : 'New or rarely linked';
   if (p.kind === 'p') {
     return `<a class="lib-card person" href="${esc(pageUrl(p.name))}" data-name="${esc(p.name)}">
