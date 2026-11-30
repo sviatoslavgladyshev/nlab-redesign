@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isExcludedPage } from '../src/core/page-visibility.js';
+import { summarize, categoriesOf, includesOf, linksOf, aliasesOf, kindOf as kindFor, FIELDS } from '../supabase/functions/_shared/page-meta.js';
 
 const OUT = new URL('../public/snapshot/', import.meta.url);
 const REPO = 'https://github.com/ncatlab/nlab-content.git';
@@ -28,39 +29,6 @@ if (await exists(join(dir, '.git'))) {
 const commit = execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD']).toString().trim();
 const committed = execFileSync('git', ['-C', dir, 'log', '-1', '--format=%cI']).toString().trim();
 
-// A short plain-text summary for search results: the first real paragraph, preferring the "Idea" section
-function plain(t) {
-  return t
-    .replace(/\[\[!\w+[^\]]*\]\]/g, '')
-    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2').replace(/\[\[([^\]]+)\]\]/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/\{:[^}]*\}/g, '').replace(/<[^>]+>/g, '')
-    .replace(/\$\$[\s\S]*?\$\$/g, ' … ')
-    .replace(/\\(mathbb|mathcal|mathbf|mathrm|operatorname|text|mathsf|mathfrak)\{([^}]*)\}/g, '$2')
-    .replace(/\\(to|rightarrow|longrightarrow)\b/g, '→').replace(/\\(simeq|cong)\b/g, '≃').replace(/\\infty\b/g, '∞').replace(/\\in\b/g, '∈').replace(/\\times\b/g, '×').replace(/\\otimes\b/g, '⊗')
-    .replace(/\\[a-zA-Z]+/g, '').replace(/[{}]/g, '').replace(/\$/g, '')
-    .replace(/(\*\*|__|\*|_)(\S[^*_]*?)\1/g, '$2')
-    .replace(/&lbrack;/g, '[').replace(/&rbrack;/g, ']').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&[a-z]+;/g, '')
-    .replace(/---/g, '—').replace(/--/g, '–')
-    .replace(/\s+/g, ' ').trim();
-}
-function summarize(src) {
-  const body = src.replace(/\r/g, '');
-  const at = body.search(/^#+\s*(Idea|Definition|Statement|Overview)\b/im);
-  const paras = (at >= 0 ? body.slice(at) : body).split(/\n\s*\n/);
-  let fallback = '';
-  const cut = (t) => (t.length > 230 ? `${t.slice(0, 230).replace(/\s+\S*$/, '')}…` : t);
-  for (const raw of paras) {
-    const p = raw.trim();
-    if (!p || /^(#|>|\+--|=--|\*|\{:|\\|\[\[!|\||\d+\.|-\s|<)/.test(p)) continue;
-    const t = plain(p);
-    if (t.length < 40) continue;
-    if (t.length < 60 || /[:,]$/.test(t) || /^(So|Thus|Hence|Then|Here|In particular),? /.test(t)) { fallback ||= t; continue; }
-    return cut(t);
-  }
-  return fallback ? cut(fallback) : '';
-}
-
 // Walk pages/** for directories containing a `name` file
 const pages = [];
 const meta = []; // per page: { cats, includes, links }
@@ -70,14 +38,8 @@ async function walk(rel) {
     const name = (await readFile(join(dir, rel, 'name'), 'utf8')).trim();
     if (isExcludedPage(name)) return;
     const src = await readFile(join(dir, rel, 'content.md'), 'utf8').catch(() => '');
-    const aliases = [...src.matchAll(/\[\[!redirects\s+([^\]]+?)\s*\]\]/g)].map((m) => m[1].trim());
-    pages.push([rel.replace(/^pages\//, ''), name, ...aliases]);
-    meta.push({
-      cats: [...src.matchAll(/^category:\s*(.+)$/gim)].flatMap((m) => m[1].split(',').map((c) => c.trim().toLowerCase())).filter(Boolean),
-      includes: [...new Set([...src.matchAll(/\[\[!include\s+(.+?)\s+-\s+contents\s*\]\]/g)].map((m) => m[1].trim()))],
-      summary: summarize(src),
-      links: [...new Set([...src.replace(/\[\[!include[^\]]*\]\]/g, '').matchAll(/\[\[([^\]|#!][^\]|#]*)/g)].map((m) => m[1].trim().toLowerCase()))],
-    });
+    pages.push([rel.replace(/^pages\//, ''), name, ...aliasesOf(src)]);
+    meta.push({ cats: categoriesOf(src), includes: includesOf(src), summary: summarize(src), links: linksOf(src) });
     return;
   }
   for (const e of entries) if (e.isDirectory()) await walk(`${rel}/${e.name}`);
@@ -85,20 +47,6 @@ async function walk(rel) {
 await walk('pages');
 
 // ---------- Library: kind, field and how often each page is linked to ----------
-// Fields group the nLab's subject menus ("X - contents" includes) and category tags.
-const FIELDS = {
-  'Category theory': ['category theory', 'higher category theory', '2-category theory', '(0,1)-category theory', 'monoidal categories', 'infinity-limits', 'relations', 'equality and equivalence', 'duality', 'enriched category theory', 'categorical algebra', 'category'],
-  Algebra: ['higher algebra', 'algebra', 'group theory', 'representation theory', 'homological algebra', 'monoid theory', 'higher linear algebra', 'differential graded objects', 'linear algebra', 'ring theory', 'number theory', 'arithmetic'],
-  'Homotopy theory & topology': ['homotopy', 'topology', 'stable homotopy theory', 'model category theory', 'algebraic topology', 'manifolds and cobordisms', 'bundles', 'knot theory', 'mapping space', 'fibrations', 'homotopy theory'],
-  Geometry: ['synthetic differential geometry', 'higher geometry', 'supergeometry', 'arithmetic geometry', 'complex geometry', 'Riemannian geometry', 'symplectic geometry', 'higher spin geometry', 'algebraic geometry', 'differential geometry', 'noncommutative geometry', 'geometry'],
-  Cohomology: ['cohomology', 'differential cohomology', 'infinity-Chern-Weil theory', 'index theory', 'K-theory', 'motivic cohomology'],
-  'Topos theory': ['topos theory', '(infinity,1)-topos', 'cohesive infinity-toposes', 'descent and locality', 'modalities', 'sheaf theory'],
-  'Logic & foundations': ['type theory', 'constructivism', 'foundations', 'model theory', 'deduction and induction', 'universe', 'logic', 'set theory', 'foundational axiom', 'computer science', 'software'],
-  'Lie theory': ['infinity-Lie theory', 'Lie theory'],
-  Analysis: ['analysis', 'measure theory', 'functional analysis', 'integration theory', 'probability', 'operator algebra'],
-  Physics: ['string theory', 'functorial quantum field theory', 'infinity-Chern-Simons theory', 'physics', 'quantum field theory', 'gravity', 'fields and quanta', 'solid state physics', 'quantum mechanics', 'algebraic quantum field theory'],
-  Combinatorics: ['graph theory', 'combinatorics'],
-};
 const fieldNames = Object.keys(FIELDS);
 const subToField = new Map();
 fieldNames.forEach((f, i) => FIELDS[f].forEach((sub) => subToField.set(sub.toLowerCase(), i)));
@@ -119,14 +67,7 @@ meta.forEach((m, i) => {
   }
 });
 const ownSubs = (m) => [...new Set([...m.includes, ...m.cats.filter((c) => subToField.has(c))].map(subId))];
-const kindOf = (name, m) => {
-  if (/sandbox/i.test(name)) return 's';
-  if (m.cats.includes('people')) return 'p';
-  if (m.cats.includes('reference')) return 'r';
-  if (m.cats.includes('disambiguation')) return 'd';
-  if (/\b(theorem|lemma|conjecture|hypothesis|principle|correspondence|formula|inequality|duality|equivalence|criterion|axiom)s?\b/i.test(name)) return 't';
-  return 'c';
-};
+const kindOf = (name, m) => kindFor(name, m.cats);
 const lib = [];
 const fieldMask = new Array(pages.length).fill(0);
 pages.forEach(([, name], i) => {

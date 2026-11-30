@@ -4,3 +4,6 @@ dist
 public/snapshot
 shots/
 *.local
+
+# Supabase CLI working files (linked project, versions)
+supabase/.temp/
