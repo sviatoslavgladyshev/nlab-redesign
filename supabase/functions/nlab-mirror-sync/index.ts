@@ -24,8 +24,6 @@ const EMBED_LIMIT = 60;      // pages embedded per run; the rest wait for the ne
 const EXCLUDED = new Set(['test']); // as src/core/page-visibility.js
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-// @ts-ignore Supabase.ai is provided by the Edge Runtime
-const model = new Supabase.ai.Session('gte-small');
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -52,26 +50,21 @@ async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise<R>) {
   return out;
 }
 
-// what the embedding model reads for a page (the same as supabase/functions/search and scripts/db-embed.mjs)
-const plainForEmbedding = (src: string) => src
-  .replace(/^\s*\+--[\s\S]*?\n=--\s*$/gm, ' ')
-  .replace(/\[\[!\w+[^\]]*\]\]/g, ' ').replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-  .replace(/\{[:#][^}]*\}/g, ' ').replace(/^#+\s*/gm, '').replace(/[*_`>|]+/g, '')
-  .replace(/\\(mathbb|mathcal|mathrm|mathbf|text|operatorname)\{([^}]*)\}/g, '$2').replace(/\\[a-zA-Z]+/g, ' ').replace(/[$^{}]/g, ' ')
-  .replace(/\b(table of contents|toc|Contents|Idea|Definition|Properties|Examples|References|Related concepts)\b/g, ' ')
-  .replace(/\s+/g, ' ').trim();
-
-async function embed(pages: { name: string; summary: string; source: string }[]) {
-  const rows = [];
-  for (const p of pages) {
-    const text = `${p.name}. ${p.summary || ''} ${plainForEmbedding((p.source || '').slice(0, 4000)).slice(0, 1200)}`.slice(0, 1600);
-    const v = await model.run(text, { mean_pool: true, normalize: true });
-    rows.push({ name: p.name, embedding: `[${Array.from(v as number[]).join(',')}]` });
+// Smart-search embeddings are made by the "search" function, one page per call: the model is too heavy
+// to run many times inside this function on the free plan (it stops with WORKER_RESOURCE_LIMIT).
+async function embed(pages: { name: string }[], deadline: number) {
+  const url = `${Deno.env.get('SUPABASE_URL')}/functions/v1/search`;
+  const key = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+  let done = 0;
+  for (let i = 0; i < pages.length && Date.now() < deadline; i += 3) {
+    const results = await Promise.all(pages.slice(i, i + 3).map((p) => fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ embed: p.name }),
+    }).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+    done += results.filter((r) => r?.embedded).length;
   }
-  if (!rows.length) return 0;
-  const { data, error } = await admin.rpc('import_embeddings', { rows });
-  if (error) throw error;
-  return data as number;
+  return done;
 }
 
 // One round: from `base` up to at most STEP commits later. Returns the commit reached.
@@ -139,7 +132,7 @@ Deno.serve(async (req) => {
     // refresh smart search for pages that changed (and any left over from earlier runs)
     const { data: todo, error: e } = await admin.rpc('pages_to_embed', { p_limit: EMBED_LIMIT });
     if (e) throw e;
-    if (todo?.length && Date.now() - started < TIME_BUDGET + 20_000) totals.embedded = await embed(todo);
+    if (todo?.length) totals.embedded = await embed(todo, started + TIME_BUDGET + 30_000);
   } catch (e) {
     error = String((e as Error)?.message ?? e);
   }
