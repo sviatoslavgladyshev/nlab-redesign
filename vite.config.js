@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'node:path';
 import { articleMeta } from './scripts/article-meta.mjs';
 
@@ -111,7 +111,11 @@ const cleanUrls = (base) => ({
   },
 });
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
+  const token = loadEnv(mode, import.meta.dirname, 'VITE_POSTHOG_').VITE_POSTHOG_PROJECT_TOKEN?.trim();
+  if (token && !token.startsWith('phc_')) {
+    throw new Error('VITE_POSTHOG_PROJECT_TOKEN must contain a public PostHog project token beginning with phc_.');
+  }
   const base = command === 'build' ? '/nlab-redesign/' : '/';
   return {
     base,
