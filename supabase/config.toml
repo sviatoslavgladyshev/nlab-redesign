@@ -1,3 +1,7 @@
 # Settings for the Supabase CLI (npx supabase functions deploy search)
 [functions.search]
 verify_jwt = false
+
+# Called by the database scheduler with its own secret (x-sync-secret), not a user token
+[functions.nlab-mirror-sync]
+verify_jwt = false
