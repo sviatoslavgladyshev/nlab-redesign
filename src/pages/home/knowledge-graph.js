@@ -183,7 +183,7 @@ export async function heroField(hero) {
       const n = nodes[q], rel = related(q);
       if (!(n.depth > 0.62 || rel) || (inBox(n.sx, n.sy) && q !== focus) || n.sy < navH + 18) return;
       const size = Math.round(11.5 + n.depth * 3.5 + (q === focus ? 1.5 : 0));
-      ctx.font = `${q === focus ? 600 : 400} ${size}px 'Source Serif 4 Variable', Georgia, serif`;
+      ctx.font = `${q === focus ? 600 : 400} ${size}px 'Inter Variable', system-ui, sans-serif`;
       const w = ctx.measureText(n.label).width, r = (2 + n.w * 4) * (0.55 + n.depth * 0.7);
       // near the right edge the label goes to the left of its dot, so it is never cut off
       const left = n.sx + r + 6 + w > W - 14;
@@ -203,7 +203,7 @@ export async function heroField(hero) {
       ctx.fillStyle = c; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + (lit ? 1.5 * mix : 0), 0, Math.PI * 2); ctx.fill();
       if (labelFor.has(q)) {
         const { size, x: lx } = labelFor.get(q);
-        ctx.font = `${lit ? 600 : 400} ${size}px 'Source Serif 4 Variable', Georgia, serif`;
+        ctx.font = `${lit ? 600 : 400} ${size}px 'Inter Variable', system-ui, sans-serif`;
         ctx.globalAlpha = (rel ? 1 : 1 - 0.8 * mix) * ease;
         ctx.fillStyle = lit ? c : `rgba(${pal.ink}, ${(0.32 + n.depth * 0.3).toFixed(3)})`;
         ctx.fillText(n.label, lx, n.sy + 4);

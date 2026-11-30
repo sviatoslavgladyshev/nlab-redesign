@@ -535,3 +535,11 @@ html[data-mode="dark"] .nav-links a[aria-current] .nav-cqts { background-color: 
 .tbtn.primary.is-busy, .tbtn.primary.is-busy:disabled, .signup button.is-busy:disabled { opacity: 1; background: var(--primary-hover, #173f75); border-color: var(--primary-hover, #173f75); color: #fff; filter: none; }
 html[data-mode="dark"] .tbtn.primary.is-busy { color: #000; }
 html[data-mode="dark"] .big-search button { background: var(--primary) !important; color: #0f1218 !important; border-color: transparent !important; }
+
+/* Dark mode: the CQTS mark keeps its exact colours (violet and blue), with no patch or outline;
+   inside CQTS its button is white with violet text, so the mark sits on white as in the logo */
+html[data-mode="dark"] :is(.nav-links, .ns-links) a[aria-current] .nav-cqts,
+html[data-mode="dark"] .cqts-page .nav-links a[href="cqts/"] .nav-cqts {
+  background: url('/brand/cqts-mark-96.png') center / contain no-repeat; border-radius: 0; opacity: 1;
+}
+html[data-mode="dark"][data-theme] .cqts-page :is(.nav-links, .ns-links) a[aria-current] { background: #fff; color: #57068c; }

@@ -111,32 +111,3 @@
 @media (max-width: 900px) { .f-layout { grid-template-columns: minmax(0, 1fr); } .f-head-in { align-items: stretch; } .f-tools { width: 100%; } .f-search { flex: 1; min-width: 0; } .topic { padding: 14px 16px; } .msg { padding: 10px 14px; } }
 @media (max-width: 900px) { .f-tools .f-search { flex: 1 1 100%; } }
 
-/* ---------- Header: "from the discussion" (correspondence.js) ---------- */
-.corr { margin: 0; padding-left: 22px; border-left: 2px solid var(--outline); }
-.corr-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px;
-  font: 500 15px/1.3 var(--text, Georgia, serif); font-variant-caps: all-small-caps; letter-spacing: .04em; color: var(--muted); }
-.corr-count { font: 12.5px var(--ui); color: var(--faint); font-variant-numeric: tabular-nums; }
-.corr-stage { display: grid; min-height: 156px; }
-.corr-slide { grid-area: 1 / 1; opacity: 0; transform: translateY(4px); transition: opacity .28s ease, transform .28s ease; }
-.corr-slide.is-in { opacity: 1; transform: none; transition: opacity .45s ease, transform .6s cubic-bezier(.2, .7, .2, 1); }
-.corr-q { display: block; color: inherit; text-decoration: none; }
-.corr blockquote { margin: 0; }
-.corr blockquote p { margin: 0; font: italic 400 18px/1.55 var(--text, Georgia, serif); color: var(--ink); text-wrap: pretty;
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.corr blockquote p::before { content: "“"; }
-.corr blockquote p::after { content: "”"; }
-.corr-by { margin: 12px 0 0; font: 13.5px/1.5 var(--ui); color: var(--muted); }
-.corr-by b { color: var(--ink-2); font-weight: 600; }
-.corr-by cite { font-style: italic; font-family: var(--text, Georgia, serif); color: var(--ink-2); background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .45s cubic-bezier(.2, .7, .2, 1), color .3s; }
-.corr-by span { display: block; font: 12.5px var(--ui); color: var(--faint); }
-.corr-q:hover cite, .corr-q:focus-visible cite { color: var(--link, var(--primary)); background-size: 100% 1px; }
-.corr-q:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 4px; }
-.corr-foot { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
-.corr-progress { flex: 1; height: 1px; background: var(--rule); overflow: hidden; }
-.corr-progress i { display: block; height: 100%; background: var(--muted); transform-origin: left; transform: scaleX(0); }
-.corr.is-held .corr-progress i { opacity: .35; }
-.corr-btn { all: unset; cursor: pointer; width: 28px; height: 24px; display: grid; place-items: center; border: 1px solid var(--rule); border-radius: 4px;
-  font: 16px/1 var(--ui); color: var(--muted); transition: border-color .2s, color .2s; }
-.corr-btn:hover { border-color: var(--outline); color: var(--ink); }
-.corr-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .corr-slide { transition: none; } }

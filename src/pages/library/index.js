@@ -8,18 +8,6 @@ import 'katex/dist/katex.min.css';
 import { esc, pageUrl, displayTitle } from '../../core/nlab.js';
 import { fillPreview } from '../../ui/preview.js';
 import { isExcludedPage } from '../../core/page-visibility.js';
-import { shelf } from './shelf.js';
-
-// Header: the subjects of the current selection as a shelf of volumes; picking one opens it.
-const volumes = shelf(document.querySelector('#lib-fig'), {
-  onPick: (v) => {
-    if (state.sub === v.id) state.sub = null;
-    else { state.field = v.field; state.sub = v.id; }
-    state.shown = PAGE;
-    render();
-  },
-});
-
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -98,12 +86,6 @@ function render() {
 
   // results
   let list = LIB.pages.filter((p) => matches(p, base));
-  const perSub = new Map();
-  for (const p of LIB.pages) {
-    if (!matches(p, { ...base, sub: null })) continue;
-    for (const sid of p.subs) if (state.field == null || LIB.subs[sid][1] === state.field) perSub.set(sid, (perSub.get(sid) || 0) + 1);
-  }
-  volumes.update([...perSub].map(([id, n]) => ({ id, n, name: LIB.subs[id][0], field: LIB.subs[id][1] })), state.sub);
   if (state.sort === 'az') list.sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
   else list.sort((a, b) => b.inbound - a.inbound || a.name.localeCompare(b.name));
   const letters = state.sort === 'az' ? [...new Set(list.map((p) => letterOf(p.name)))] : [];

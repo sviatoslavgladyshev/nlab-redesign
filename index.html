@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 3c5 6 5 14 0 26C11 17 11 9 16 3z%22 fill=%22%23193c78%22/%3E%3Cpath d=%22M4 12c7-1 13 3 12 17C9 25 4 19 4 12z%22 fill=%22%23226622%22/%3E%3Cpath d=%22M28 12c-7-1-13 3-12 17 7-4 12-10 12-17z%22 fill=%22%23a41e32%22/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nLab — a wiki-lab for mathematics, physics and philosophy</title>
+<title>nLab — the open wiki for mathematics and physics</title>
 <meta name="description" content="A wiki for collaborative work on mathematics and physics — especially from the higher structures point of view. Redesign prototype.">
 <script>(function(){var m=null;try{m=localStorage.getItem('nlab-mode')}catch(e){}if(m!=='dark'&&m!=='light')m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.mode=m})();</script>
 <link rel="stylesheet" href="/src/styles/base.css">
@@ -43,9 +43,8 @@
 <!-- ================= HERO: one sentence, one search, two choices ================= -->
 <section class="hero hero-v3">
   <div class="wrap hero-center">
-    <p class="h-mast">nLab · since 2008</p>
-    <h1 class="title">A wiki-lab for mathematics, physics and&nbsp;philosophy</h1>
-    <p class="lead">Research notes, expositions and joint work in progress, with a focus on methods from category theory, homotopy theory and type theory.</p>
+    <h1 class="title">The open wiki for mathematics &amp;&nbsp;physics</h1>
+    <p class="lead">Look up a concept, or write about one. Free for everyone.</p>
     <form class="big-search" role="search">
       <i data-lucide="search"></i>
       <input type="search" placeholder="Search 20,000 pages, e.g. “adjoint functor”" aria-label="Search the nLab">
@@ -55,37 +54,36 @@
       <a class="tbtn primary" href="write"><i data-lucide="pen-line"></i><span>Start writing</span></a>
       <a class="tbtn" href="library/"><i data-lucide="library"></i><span>Open the library</span></a>
     </div>
-    <p class="hero-facts"><span class="stat-pages">20,000+</span> pages · every edit is announced on the nForum</p>
+    <p class="hero-facts"><span class="stat-pages">20,000+</span> pages · anyone can suggest edits · every change is public</p>
   </div>
 </section>
 
 <!-- ================= NUMBERS ================= -->
 <section class="h-numbers">
   <div class="wrap h-numbers-in">
-    <div><b data-count="pages">20,806</b><span>pages in the content mirror</span></div>
-    <div><b data-count="people">6,031</b><span>pages about people</span></div>
+    <div><b data-count="pages">20,806</b><span>pages, from adjunctions to anyons</span></div>
+    <div><b data-count="people">6,031</b><span>researchers with their own page</span></div>
     <div><b data-count="links">1,900+</b><span>pages link to “category”</span></div>
-    <div><b data-count="subjects">105</b><span>subject headings</span></div>
+    <div><b data-count="subjects">105</b><span>topics to browse</span></div>
   </div>
-  <p class="wrap h-numbers-cap"><b>Table 1.</b>The nLab in numbers, counted from its public content mirror.</p>
 </section>
 
 <!-- ================= FIELDS: a colourful bento ================= -->
 <section class="h-section" id="browse">
   <div class="wrap">
     <header class="h-head">
-      <p class="h-kicker">Subject index</p>
-      <h2>Browse by field</h2>
-      <p>Entries are grouped by field; the codes give the corresponding sections of the Mathematics Subject Classification (MSC&nbsp;2020).</p>
+      <p class="h-kicker">Explore</p>
+      <h2>Pick a field</h2>
+      <p>Start anywhere — the links between pages take you the rest of the way.</p>
     </header>
     <div class="h-bento" id="h-fields">
-      <a class="h-field f-big" style="--a:#1d4f91;--b:#4f7fd6" href="library/?field=0"><span class="hf-ic"><i data-lucide="network"></i></span><span class="hf-msc">MSC 18</span><b>Category theory</b><span class="hf-n" data-field="0"></span><span class="hf-tags">functor · adjunction · limit · monad · Yoneda lemma</span></a>
-      <a class="h-field" style="--a:#2a7a3b;--b:#57b06a" href="library/?field=2"><span class="hf-ic"><i data-lucide="orbit"></i></span><span class="hf-msc">MSC 54, 55</span><b>Homotopy theory &amp; topology</b><span class="hf-n" data-field="2"></span></a>
-      <a class="h-field" style="--a:#a8253b;--b:#e06378" href="library/?field=9"><span class="hf-ic"><i data-lucide="atom"></i></span><span class="hf-msc">MSC 81, 83</span><b>Physics</b><span class="hf-n" data-field="9"></span></a>
-      <a class="h-field" style="--a:#6b3fa0;--b:#a07ad6" href="library/?field=6"><span class="hf-ic"><i data-lucide="scroll-text"></i></span><span class="hf-msc">MSC 03</span><b>Logic &amp; foundations</b><span class="hf-n" data-field="6"></span></a>
-      <a class="h-field" style="--a:#b7791f;--b:#e3a94a" href="library/?field=3"><span class="hf-ic"><i data-lucide="globe"></i></span><span class="hf-msc">MSC 51–53</span><b>Geometry</b><span class="hf-n" data-field="3"></span></a>
-      <a class="h-field f-wide" style="--a:#1f7a8c;--b:#4fb3c6" href="library/?field=1"><span class="hf-ic"><i data-lucide="sigma"></i></span><span class="hf-msc">MSC 13, 16, 20</span><b>Algebra</b><span class="hf-n" data-field="1"></span><span class="hf-tags">group · ring · module · representation · homological algebra</span></a>
-      <a class="h-field f-all" href="library/"><span class="hf-ic"><i data-lucide="library"></i></span><span class="hf-msc">Index</span><b>All fields</b><span>Open the library</span><i data-lucide="arrow-right" class="hf-go"></i></a>
+      <a class="h-field f-big" style="--a:#1d4f91;--b:#4f7fd6" href="library/?field=0"><span class="hf-ic"><i data-lucide="network"></i></span><b>Category theory</b><span class="hf-n" data-field="0"></span><span class="hf-tags">functor · adjunction · limit · monad · Yoneda lemma</span></a>
+      <a class="h-field" style="--a:#2a7a3b;--b:#57b06a" href="library/?field=2"><span class="hf-ic"><i data-lucide="orbit"></i></span><b>Homotopy theory &amp; topology</b><span class="hf-n" data-field="2"></span></a>
+      <a class="h-field" style="--a:#a8253b;--b:#e06378" href="library/?field=9"><span class="hf-ic"><i data-lucide="atom"></i></span><b>Physics</b><span class="hf-n" data-field="9"></span></a>
+      <a class="h-field" style="--a:#6b3fa0;--b:#a07ad6" href="library/?field=6"><span class="hf-ic"><i data-lucide="scroll-text"></i></span><b>Logic &amp; foundations</b><span class="hf-n" data-field="6"></span></a>
+      <a class="h-field" style="--a:#b7791f;--b:#e3a94a" href="library/?field=3"><span class="hf-ic"><i data-lucide="globe"></i></span><b>Geometry</b><span class="hf-n" data-field="3"></span></a>
+      <a class="h-field f-wide" style="--a:#1f7a8c;--b:#4fb3c6" href="library/?field=1"><span class="hf-ic"><i data-lucide="sigma"></i></span><b>Algebra</b><span class="hf-n" data-field="1"></span><span class="hf-tags">group · ring · module · representation · homological algebra</span></a>
+      <a class="h-field f-all" href="library/"><span class="hf-ic"><i data-lucide="library"></i></span><b>All fields</b><span>Open the library</span><i data-lucide="arrow-right" class="hf-go"></i></a>
     </div>
   </div>
 </section>
@@ -96,7 +94,6 @@
     <a class="h-feature" href="wiki/Hopf+fibration/">
       <figure><img src="img/hopf.jpg" alt="Visualization of the Hopf fibration" data-credit="hopf" loading="lazy"></figure>
       <div class="h-feature-body">
-        <p class="fig-cap"><b>Figure 1.</b>The Hopf fibration <i>S</i>¹ ↪ <i>S</i>³ → <i>S</i>²: the fibres over three circles of latitude on <i>S</i>², stereographically projected to ℝ³. Each circle links every other.</p>
 
         <p class="h-kicker">Featured article</p>
         <h3>Hopf fibration</h3>
@@ -115,17 +112,17 @@
 <section class="h-section h-dark" id="contribute">
   <div class="wrap h-write">
     <div class="h-write-copy">
-      <p class="h-kicker">Contributing</p>
-      <h2>Writing on the nLab</h2>
-      <p>Pages are written in the nLab’s markup: Markdown with LaTeX formulas and <code>[[links]]</code> to other pages. Drafts are kept as you type; nothing is published until you choose to.</p>
+      <p class="h-kicker">Contribute</p>
+      <h2>Write in the editor you like</h2>
+      <p>Type normally, or in LaTeX with suggestions for every <code>\command</code> and <code>[[page]]</code>. Your draft saves itself; publish when it’s ready.</p>
       <ul class="h-write-points">
-        <li><i data-lucide="type"></i><span><b>Visual editor.</b> Formulas are typeset as you write.</span></li>
-        <li><i data-lucide="file-code"></i><span><b>Source editor.</b> Syntax highlighting, completion of commands and page names, PDF export.</span></li>
-        <li><i data-lucide="git-compare"></i><span><b>Review.</b> Every change is shown as a diff before it is published.</span></li>
+        <li><i data-lucide="type"></i><span><b>Visual</b> — like a document, with formulas as you type</span></li>
+        <li><i data-lucide="file-code"></i><span><b>LaTeX</b> — highlighting, autocomplete and a PDF preview</span></li>
+        <li><i data-lucide="git-compare"></i><span><b>Review</b> — see every change before it goes live</span></li>
       </ul>
       <div class="h-write-cta">
         <a class="tbtn primary" href="write"><i data-lucide="pen-line"></i><span>Start writing</span></a>
-        <a class="tbtn ghost-dark" href="library/?kind=s"><span>Open a sandbox</span></a>
+        <a class="tbtn ghost-dark" href="library/?kind=s"><span>Try it in a sandbox</span></a>
       </div>
     </div>
     <div class="try h-try" id="try">
@@ -159,8 +156,8 @@ whose fibers are pairwise linked circles; its class generates $\pi_3(S^2) \simeq
 <section class="updates" id="updates">
   <div class="wrap updates-in">
     <div>
-      <h2>Monthly digest</h2>
-      <p>New pages, substantial edits and forum discussions of the past month, in one email.</p>
+      <h2>Stay in the loop</h2>
+      <p>New pages, notable edits and forum highlights — one short email a month.</p>
     </div>
     <form class="signup" novalidate>
       <div class="signup-row">
@@ -179,7 +176,7 @@ whose fibers are pairwise linked circles; its class generates $\pi_3(S^2) \simeq
     <div class="foot-cols">
       <div class="foot-about">
         <a class="brand" href="./"><svg class="brand-mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c5 6 5 14 0 26C11 17 11 9 16 3z" fill="#6b8fd6"/><path d="M4 12c7-1 13 3 12 17C9 25 4 19 4 12z" fill="#5fae5f"/><path d="M28 12c-7-1-13 3-12 17 7-4 12-10 12-17z" fill="#e0606f"/></svg>nLab</a>
-        <p>A wiki-lab for collaborative work on mathematics, physics and philosophy.</p>
+        <p>The open wiki for mathematics and physics. Read it, improve it.</p>
       </div>
       <div><h6>Read</h6><a href="wiki/mathematics/">Mathematics</a><a href="wiki/physics/">Physics</a><a href="all">All pages</a></div>
       <div><h6>Contribute</h6><a href="./#contribute">How to contribute</a><a href="wiki/HowTo/">HowTo</a><a href="write">Write a page</a><a href="library/?kind=s">Sandbox</a></div>

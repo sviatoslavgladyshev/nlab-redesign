@@ -1,0 +1,132 @@
+/* =====================================================================================
+   Simple style — every page except the CQTS / NYU pages (body.cqts-page), which keep
+   their own identity. The model is a clean, everyday web app, not a journal:
+
+   · one sans-serif face for titles, text and controls (no serifs, no small capitals);
+   · plain section labels, no numbering, no figure or table captions;
+   · white cards with a light border and a gentle hover; clear focus rings;
+   · one accent (the nLab blue); field colours only on icons and markers.
+
+   Every selector starts with `html[data-theme] body:not(.cqts-page)` so it outranks the
+   older page styles without !important, and never reaches the CQTS pages.
+   ===================================================================================== */
+
+html[data-theme] body:not(.cqts-page) {
+  --display: var(--font);
+  --s-r: 10px;                  /* controls: buttons, inputs, tags */
+  --s-card: 14px;               /* cards and panels */
+}
+html[data-theme]:not([data-mode="dark"]) body:not(.cqts-page) {
+  --paper: #ffffff; --paper-2: #f5f6f8; --sheet: #f5f6f8; --surface: #ffffff;
+  --rule: #e6e8eb; --outline: #d4d8dd;
+  background: var(--paper);
+}
+
+/* ---------- type: one sans-serif face ---------- */
+html[data-theme] body:not(.cqts-page) :is(.title, .h-head h2, .h-write h2, .updates h2, .h-feature h3, .h-field b, .topic h3, .h-edits b) {
+  font-family: var(--font); font-weight: 650; letter-spacing: -0.022em; font-variation-settings: normal;
+}
+html[data-theme] body:not(.cqts-page) .hero-v3 .title { font-size: clamp(34px, 4.6vw, 58px); line-height: 1.08; }
+html[data-theme] body:not(.cqts-page) :is(.lib-head, .f-head) .title { font-size: clamp(30px, 3.4vw, 42px); }
+html[data-theme] body:not(.cqts-page) :is(.h-head h2, .h-write h2) { font-size: clamp(26px, 3vw, 38px); line-height: 1.15; }
+html[data-theme] body:not(.cqts-page) .hero-v3 .lead { font-size: clamp(16px, 1.4vw, 19px); color: var(--ink-2); }
+html[data-theme] body:not(.cqts-page) .h-kicker { font: 600 13px/1.3 var(--ui); letter-spacing: .02em; text-transform: none; color: var(--primary); }
+html[data-theme] body:not(.cqts-page) .h-head h2::after { content: none; }
+
+/* ---------- shared chrome (top bar, sign-up band, account menu): one shape on every page,
+   CQTS included; CQTS changes only the colour ---------- */
+html[data-theme] body { --s-r: 10px; }
+html[data-theme] body :is(.nav-links a, .nav-search, .nav-write, .chip-btn, .acct, .signup-row, .signup button, .signup-topics label) { border-radius: var(--s-r); }
+html[data-theme] body .updates h2 { font-family: var(--font); font-weight: 650; letter-spacing: -0.022em; }
+
+/* ---------- controls ---------- */
+html[data-theme] body:not(.cqts-page) :is(.tbtn, .chip-btn, .nav-write, .nav-links a, .nav-search, .big-search, .big-search button, .signup-row, .signup button, .signup-topics label,
+  .lib-search, .f-search, .lib-sort, .lib-sort button, .lib-az button, .chip, .lib-subs button, #lib-fields > button, .f-channels a, .f-channels button,
+  .acct, .t-ch, .react, .side-tabs, .side-tabs button, .sr-box, .sr-chips button, .sr-item, .sr-try a, .sr-try button, .a-body .a-cat, .sr-tool) {
+  border-radius: var(--s-r);
+}
+html[data-theme] body:not(.cqts-page) .big-search { box-shadow: 0 1px 2px rgba(20, 28, 40, .06); border: 1px solid var(--outline); }
+html[data-theme] body:not(.cqts-page) :is(.big-search, .lib-search, .f-search):focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+html[data-theme] body:not(.cqts-page) .nav-links a:hover,
+html[data-theme] body:not(.cqts-page) .nav-links a[aria-current] { box-shadow: none; background: var(--paper-2); color: var(--ink); }
+
+/* ---------- cards and panels ---------- */
+html[data-theme] body:not(.cqts-page) :is(.lib-card, .h-feature, .h-live, .try, .h-try, .lib-sandbox, .topics, .topic-list, .msgs, .compose, .review-card,
+  .sr-best, .sr-side section, .sr-filters, .sr-help, .f-status, .w-create, .w-starter, .mission, .c-steps > li) {
+  border-radius: var(--s-card); box-shadow: none;
+}
+html[data-theme] body:not(.cqts-page) :is(.lib-card, .h-feature) { transition: border-color .2s, box-shadow .2s; }
+html[data-theme] body:not(.cqts-page) :is(.lib-card, .h-feature):hover { transform: none; border-color: var(--outline); box-shadow: 0 4px 16px rgba(20, 28, 40, .07); }
+html[data-theme] body:not(.cqts-page) .lib-card { border-color: var(--rule); }
+
+/* ---------- home: fields as plain cards with a coloured icon ---------- */
+html[data-theme] body:not(.cqts-page) .h-field {
+  color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--s-card);
+  box-shadow: none; padding: 20px 22px; gap: 4px; justify-content: flex-end;
+  transition: border-color .2s, box-shadow .2s, transform .2s; animation: none;
+}
+html[data-theme] body:not(.cqts-page) .h-field::after { content: none; }
+html[data-theme] body:not(.cqts-page) .h-field:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--a, var(--primary)) 45%, var(--rule)); box-shadow: 0 6px 20px rgba(20, 28, 40, .08); }
+html[data-theme] body:not(.cqts-page) .h-field:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+html[data-theme] body:not(.cqts-page) .h-field b { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.2; color: var(--ink); }
+html[data-theme] body:not(.cqts-page) .h-field.f-big b { font-size: clamp(22px, 2vw, 28px); }
+html[data-theme] body:not(.cqts-page) .h-field .hf-n { font: 500 13px var(--ui); color: var(--muted); opacity: 1; }
+html[data-theme] body:not(.cqts-page) .h-field .hf-tags { font: 14px/1.5 var(--ui); color: var(--muted); opacity: 1; max-width: 58%; position: relative; z-index: 1; }
+html[data-theme] body:not(.cqts-page) .h-field .hf-ic { top: 20px; left: 22px; background: color-mix(in srgb, var(--a, var(--primary)) 12%, transparent); color: var(--a, var(--primary)); backdrop-filter: none; width: 40px; height: 40px; border-radius: 10px; }
+html[data-theme] body:not(.cqts-page) .h-field .hf-ic svg { width: 20px; height: 20px; }
+html[data-theme] body:not(.cqts-page) .h-field > .fa { color: var(--a, var(--primary)); opacity: .35; }
+html[data-theme] body:not(.cqts-page) .h-field:hover > .fa { opacity: .6; }
+html[data-theme] body:not(.cqts-page) .h-field.f-all { background: var(--paper-2); }
+html[data-theme] body:not(.cqts-page) .h-field.f-all .hf-ic { background: var(--surface); color: var(--primary); }
+
+/* ---------- home: featured article and recent changes ---------- */
+html[data-theme] body:not(.cqts-page) .h-feature figure { border-bottom: 1px solid var(--rule); }
+html[data-theme] body:not(.cqts-page) .h-feature figure.is-live::after { content: none; }
+html[data-theme] body:not(.cqts-page) .h-feature h3 { font-size: clamp(24px, 2.4vw, 30px); }
+html[data-theme] body:not(.cqts-page) .h-live-head .live-dot { animation: none; box-shadow: none; }
+
+/* ---------- home: "write" as a light section ---------- */
+html[data-theme] body:not(.cqts-page) .h-dark { background: var(--paper-2); color: var(--ink); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+html[data-theme] body:not(.cqts-page) .h-write h2 { color: var(--ink); }
+html[data-theme] body:not(.cqts-page) .h-write-copy > p:not(.h-kicker) { color: var(--ink-2); }
+html[data-theme] body:not(.cqts-page) .h-write code { background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 5px; }
+html[data-theme] body:not(.cqts-page) .h-write-points li { color: var(--ink-2); }
+html[data-theme] body:not(.cqts-page) .h-write-points b { color: var(--ink); }
+html[data-theme] body:not(.cqts-page) .h-write-points svg { border-radius: 8px; background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
+html[data-theme] body:not(.cqts-page) .h-write-cta .tbtn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+html[data-theme] body:not(.cqts-page) .tbtn.ghost-dark { color: var(--ink); border-color: var(--outline); background: var(--surface); }
+html[data-theme] body:not(.cqts-page) .tbtn.ghost-dark:hover { background: var(--paper-2); }
+html[data-theme] body:not(.cqts-page) .h-try { transform: none; box-shadow: 0 4px 20px rgba(20, 28, 40, .06); border: 1px solid var(--rule); }
+html[data-theme] body:not(.cqts-page) .h-try .try-head { background: var(--paper-2); border-bottom-color: var(--rule); }
+html[data-theme][data-mode="dark"] body:not(.cqts-page) .h-write-cta .tbtn.primary { color: #000; }
+
+/* ---------- sign-up ---------- */
+html[data-theme] body:not(.cqts-page) .updates { background: var(--paper-2); }
+
+/* ---------- numbers: no decorative underline ---------- */
+html[data-theme] body:not(.cqts-page) .h-numbers b.cu::after { content: none; }
+
+/* ---------- section headers (library, forum): one column, tools right under the title ---------- */
+html[data-theme] body:not(.cqts-page) :is(.lib-head, .f-head) { background: var(--paper); border-bottom: 1px solid var(--rule); }
+html[data-theme] body:not(.cqts-page) .lib-head-text .lib-search { margin-top: 16px; width: min(520px, 100%); }
+html[data-theme] body:not(.cqts-page) .f-head .f-tools { margin-top: 16px; }
+html[data-theme] body:not(.cqts-page) :is(.lib-sub, .f-sub) { font: 16.5px/1.55 var(--ui); color: var(--muted); max-width: 640px; }
+html[data-theme] body:not(.cqts-page) .side-tabs { background: var(--paper-2); }
+
+/* ---------- lists and previews read in the same sans-serif as the rest of the interface
+   (article pages keep their reading face) ---------- */
+html[data-theme] body:not(.cqts-page) :is(.lib-card > b, .lc-body > b) { font-family: var(--font); font-size: 17px; letter-spacing: -0.01em; }
+html[data-theme] body:not(.cqts-page) :is(.lc-ex, .h-feature .excerpt, .msg-content, .lead, .ticker-track a b, .dyk p) { font-family: var(--font); }
+html[data-theme] body:not(.cqts-page) .h-feature .excerpt { font-size: 16px; }
+html[data-theme] body:not(.cqts-page) .topic h3 { font-size: 16.5px; letter-spacing: -0.01em; }
+
+/* ---------- home: the live Hopf fibration is drawn on graph paper ---------- */
+html[data-theme] body:not(.cqts-page) .h-feature figure.is-live {
+  --grid: color-mix(in srgb, var(--primary) 7%, transparent);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: -1px -1px;
+}
+html[data-theme]:not([data-mode="dark"]) body:not(.cqts-page) .h-feature figure.is-live { background-color: #fff; }
