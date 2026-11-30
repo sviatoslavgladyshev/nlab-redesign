@@ -8,13 +8,13 @@
 <script>(function(){var m=null;try{m=localStorage.getItem('nlab-mode')}catch(e){}if(m!=='dark'&&m!=='light')m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.mode=m})();</script>
 <style>.brand-mark{width:28px;height:28px}</style>
 <script type="speculationrules">{"prerender":[{"where":{"selector_matches":".nav-links a, .nav-write, .hero-choices a, .h-field, .cq-tile, .tabs a"},"eagerness":"moderate"}],"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
-  <script type="module" crossorigin src="/nlab-redesign/assets/cqts-DePOUxzS.js"></script>
+  <script type="module" crossorigin src="/nlab-redesign/assets/cqts-BTvGK_Oo.js"></script>
   <link rel="modulepreload" crossorigin href="/nlab-redesign/assets/page-visibility-Ce-v8B-i.js">
   <link rel="modulepreload" crossorigin href="/nlab-redesign/assets/nlab-CwpBTeIB.js">
-  <link rel="modulepreload" crossorigin href="/nlab-redesign/assets/app-BAUfqh53.js">
+  <link rel="modulepreload" crossorigin href="/nlab-redesign/assets/app-CoDSbRho.js">
   <link rel="modulepreload" crossorigin href="/nlab-redesign/assets/credits-BYTiBoE6.js">
   <link rel="stylesheet" crossorigin href="/nlab-redesign/assets/app-D_SUlSCK.css">
-  <link rel="stylesheet" crossorigin href="/nlab-redesign/assets/cqts-uISx6XWp.css">
+  <link rel="stylesheet" crossorigin href="/nlab-redesign/assets/cqts-Ba_JLRT1.css">
 <title>Research Symposium 2026 — CQTS, NYU Abu Dhabi</title>
 <meta name="description" content="Talks, slides and papers from the CQTS Research Symposium 2026, led by Urs Schreiber on new pathways to topological order.">
 <link rel="canonical" href="https://sviatoslavgladyshev.github.io/nlab-redesign/cqts/symposium-2026/">
@@ -183,6 +183,10 @@
       </div>
     </article>
 
+    <div class="cq-find">
+      <label class="cq-mat-search"><i data-lucide="search"></i><input id="people-q" type="search" placeholder="Find a person by name or position" aria-label="Find a person"></label>
+      <p id="people-count" aria-live="polite"></p>
+    </div>
     <h3 class="cq-group">Co-Principal Investigators</h3>
     <div class="cq-grid"><article class="cq-person "><img class="cq-av photo" src="img/people/muhammad-shafique.jpg" alt="Muhammad Shafique" loading="lazy" width="96" height="96"><div><h4>Muhammad Shafique</h4><p>Professor of Electrical and Computer Engineering</p><div class="cq-plinks"><a href="wiki/Muhammad+Shafique/"><i data-lucide="book-open"></i>nLab</a><a href="https://nyuad.nyu.edu/en/academics/divisions/engineering/faculty/muhammad-shafique.html" target="_blank" rel="noopener"><i data-lucide="external-link"></i>Profile</a></div></div></article><article class="cq-person "><img class="cq-av photo" src="img/people/tim-byrnes.jpg" alt="Tim Byrnes" loading="lazy" width="96" height="96"><div><h4>Tim Byrnes</h4><p>Associate Professor of Physics (NYU Shanghai)</p><div class="cq-plinks"><a href="wiki/Tim+Byrnes/"><i data-lucide="book-open"></i>nLab</a></div></div></article><article class="cq-person "><img class="cq-av photo" src="img/people/asif-equbal.jpg" alt="Asif Equbal" loading="lazy" width="96" height="96"><div><h4>Asif Equbal</h4><p>Assistant Professor of Chemistry</p><div class="cq-plinks"><a href="wiki/Asif+Equbal/"><i data-lucide="book-open"></i>nLab</a><a href="https://nyuad.nyu.edu/en/academics/divisions/science/faculty/asif-equbal.html" target="_blank" rel="noopener"><i data-lucide="external-link"></i>Profile</a></div></div></article></div>
     <h3 class="cq-group">Investigators</h3>
@@ -290,12 +294,17 @@
   <div class="wrap">
     <header class="cq-head">
       <p class="cq-kicker">Conferences &amp; workshops</p>
-      <h2>Selected events</h2>
+      <h2>Events of the center</h2>
+      <p>Symposia, training programs and workshops, coming up and past. Talks in the recurring series are listed under <a href="cqts/colloquium/">Colloquium</a> and <a href="cqts/activities/">Series</a>.</p>
     </header>
-    <div class="cq-events">
-      <a class="cq-event reveal" href="cqts/symposium-2026/"><span class="cq-date small"><span>NOV</span><b>16</b><span>2026</span></span><div><span class="cq-tag">Symposium</span><h3>CQTS Research Symposium 2026</h3><p>Four talks from across the center.</p></div></a>
-      <div class="cq-event reveal d1"><span class="cq-date small"><span>JUL</span><b>6–17</b><span>2026</span></span><div><span class="cq-tag">Training</span><h3>CQTS Summer Training Program 2026</h3><p>Two weeks at NYU Abu Dhabi.</p></div></div>
-      <div class="cq-event reveal d2"><span class="cq-date small"><span>JUN</span><b>02</b><span>2022</span></span><div><span class="cq-tag">Workshop</span><h3>Homotopical perspectives on Topological Data Analysis</h3><p>Organizers: Sadok Kallel and Hisham Sati.</p></div></div>
+    <h3 class="cq-group" id="events-upcoming-title">Upcoming</h3>
+    <div class="cq-events" id="events-upcoming"></div>
+    <p class="cq-events-none" id="events-none" hidden>No upcoming events have been announced yet. <a href="#updates" data-signup="events">Get event announcements by email</a> or follow the <a href="cqts/colloquium/">Quantum Colloquium</a>.</p>
+    <h3 class="cq-group" id="events-past-title">Past</h3>
+    <div class="cq-events" id="events-past">
+      <a class="cq-event reveal" data-start="2026-11-16" data-end="2026-11-16" href="cqts/symposium-2026/"><span class="cq-date small"><span>NOV</span><b>16</b><span>2026</span></span><div><span class="cq-tag">Symposium</span><h3>CQTS Research Symposium 2026</h3><p>Four talks from across the center.</p></div></a>
+      <div class="cq-event reveal d1" data-start="2026-07-06" data-end="2026-07-17"><span class="cq-date small"><span>JUL</span><b>6–17</b><span>2026</span></span><div><span class="cq-tag">Training</span><h3>CQTS Summer Training Program 2026</h3><p>Two weeks at NYU Abu Dhabi.</p></div></div>
+      <div class="cq-event reveal d2" data-start="2022-06-02" data-end="2022-06-02"><span class="cq-date small"><span>JUN</span><b>02</b><span>2022</span></span><div><span class="cq-tag">Workshop</span><h3>Homotopical perspectives on Topological Data Analysis</h3><p>Organizers: Sadok Kallel and Hisham Sati.</p></div></div>
     </div>
   </div>
 </section>
@@ -310,9 +319,22 @@
       <p>Follow the talks, join a training program, or build on the center’s work on the nLab.</p>
     </header>
     <div class="cq-ways">
-      <a class="cq-way reveal" href="cqts/colloquium/"><span class="cq-ic"><i data-lucide="radio"></i></span><h3>Attend the talks</h3><p>The Quantum Colloquium and the Geometry, Topology &amp; Physics Seminar run throughout the year.</p></a>
-      <a class="cq-way reveal d1" href="cqts/events/"><span class="cq-ic"><i data-lucide="users"></i></span><h3>Train with the center</h3><p>The Summer Training Program brings students to NYU Abu Dhabi for two weeks.</p></a>
-      <a class="cq-way reveal d2" href="write"><span class="cq-ic"><i data-lucide="pen-line"></i></span><h3>Write a page</h3><p>Much of the center’s theory lives on the nLab. Start a new article or suggest an improvement to an existing one.</p></a>
+      <article class="cq-way reveal"><span class="cq-ic"><i data-lucide="radio"></i></span><h3>Attend the talks</h3><p>The Quantum Colloquium and the Geometry, Topology &amp; Physics Seminar run throughout the year.</p>
+        <div class="cq-way-actions">
+          <a class="cq-btn primary" href="mailto:hsati@nyu.edu?subject=Attending%20the%20Quantum%20Colloquium%20/%20GTP%20Seminar&amp;body=Hello%2C%0A%0AI%20would%20like%20to%20attend%20the%20CQTS%20talks.%20Could%20you%20let%20me%20know%20about%20the%20next%20sessions%20and%20how%20to%20join%3F%0A%0AName%3A%0AAffiliation%3A%0A%0AThank%20you."><i data-lucide="mail"></i>Ask to attend</a>
+          <a class="cq-btn" href="#updates" data-signup="events"><i data-lucide="bell"></i>Get talk announcements</a>
+          <a class="cq-way-link" href="cqts/colloquium/">Recent talks <i data-lucide="arrow-right"></i></a>
+        </div></article>
+      <article class="cq-way reveal d1"><span class="cq-ic"><i data-lucide="users"></i></span><h3>Train with the center</h3><p>The Summer Training Program brings students to NYU Abu Dhabi for two weeks.</p>
+        <div class="cq-way-actions">
+          <a class="cq-btn primary" href="mailto:hsati@nyu.edu?subject=Summer%20Training%20Program%20enquiry&amp;body=Hello%2C%0A%0AI%20am%20interested%20in%20the%20CQTS%20Summer%20Training%20Program%20at%20NYU%20Abu%20Dhabi.%20Could%20you%20tell%20me%20about%20the%20next%20edition%20and%20how%20to%20apply%3F%0A%0AName%3A%0AAffiliation%20/%20year%20of%20study%3A%0A%0AThank%20you."><i data-lucide="mail"></i>Email about the program</a>
+          <a class="cq-way-link" href="cqts/events/">Program dates <i data-lucide="arrow-right"></i></a>
+        </div></article>
+      <article class="cq-way reveal d2"><span class="cq-ic"><i data-lucide="pen-line"></i></span><h3>Write a page</h3><p>Much of the center’s theory lives on the nLab. Start a new article or suggest an improvement to an existing one.</p>
+        <div class="cq-way-actions">
+          <a class="cq-btn primary" href="write"><i data-lucide="file-plus-2"></i>Start a page</a>
+          <a class="cq-btn" href="library/?kind=s"><i data-lucide="flask-conical"></i>Try the sandbox</a>
+        </div></article>
     </div>
   </div>
 </section>
@@ -326,10 +348,11 @@
       <p>Collected from the center’s full record on the nLab: conferences and workshops, the Quantum Colloquium, the Geometry, Topology &amp; Physics Seminar and external presentations.</p>
     </header>
     <div class="cq-mat-tools">
-      <label class="cq-mat-search"><i data-lucide="search"></i><input id="mat-q" type="search" placeholder="Search talks, speakers…" aria-label="Search materials"></label>
-      <div class="cq-chips" id="mat-types" role="group" aria-label="Type of material"></div>
-      <div class="cq-chips" id="mat-series" role="group" aria-label="Series"></div>
-      <div class="cq-chips small" id="mat-years" role="group" aria-label="Year"></div>
+      <label class="cq-mat-search"><i data-lucide="search"></i><input id="mat-q" type="search" placeholder="Search talks and speakers" aria-label="Search materials"></label>
+      <label class="cq-select"><select id="mat-type" aria-label="Kind of material"></select></label>
+      <label class="cq-select"><select id="mat-series" aria-label="Series"></select></label>
+      <label class="cq-select"><select id="mat-year" aria-label="Year"></select></label>
+      <button type="button" class="cq-clear" id="mat-clear" hidden>Clear filters</button>
     </div>
     <p class="cq-mat-count-line" id="mat-count" aria-live="polite"></p>
     <div class="cq-mats" id="mat-list"><p class="cq-loading">Loading materials…</p></div>
