@@ -15,7 +15,7 @@ import {
   LogIn, Inbox, Hash, Plus, Send, ArrowLeft, MessageSquarePlus, Undo2, Redo2, Type, ChevronDown, PanelRight, Keyboard,
   CircleHelp, Trash2, ListTree, Omega, TextQuote, Clock, Dices, FilePlus2, CircleCheck, CloudUpload,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, CornerDownLeft,
-  Play, Moon, Sun, BookText, Menu, User, Split, FlaskConical, Tag, SlidersHorizontal, Filter, MailCheck, CornerDownRight, Pilcrow, Heading3, Heading4, Mail, MoveHorizontal, Scan, ZoomIn, ZoomOut, Square, Table, Triangle, MoveRight, Image, Minus,
+  Play, Moon, Sun, BookText, Menu, User, Split, FlaskConical, Tag, SlidersHorizontal, Filter, MailCheck, Bell, CornerDownRight, Pilcrow, Heading3, Heading4, Mail, MoveHorizontal, Scan, ZoomIn, ZoomOut, Square, Table, Triangle, MoveRight, Image, Minus,
 } from 'lucide';
 
 const ICONS = {
@@ -28,7 +28,7 @@ const ICONS = {
   LogIn, Inbox, Hash, Plus, Send, ArrowLeft, MessageSquarePlus, Undo2, Redo2, Type, ChevronDown, PanelRight, Keyboard,
   CircleHelp, Trash2, ListTree, Omega, TextQuote, Clock, Dices, FilePlus2, CircleCheck, CloudUpload,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, CornerDownLeft,
-  Play, Moon, Sun, BookText, Menu, User, Split, FlaskConical, Tag, SlidersHorizontal, Filter, MailCheck, CornerDownRight, Pilcrow, Heading3, Heading4, Mail, MoveHorizontal, Scan, ZoomIn, ZoomOut, Square, Table, Triangle, MoveRight, Image, Minus,
+  Play, Moon, Sun, BookText, Menu, User, Split, FlaskConical, Tag, SlidersHorizontal, Filter, MailCheck, Bell, CornerDownRight, Pilcrow, Heading3, Heading4, Mail, MoveHorizontal, Scan, ZoomIn, ZoomOut, Square, Table, Triangle, MoveRight, Image, Minus,
 };
 // Re-run after inserting markup that contains <i data-lucide="…">
 export const icons = () => createIcons({ icons: ICONS });
