@@ -135,3 +135,17 @@ supabase/        schema.sql (accounts, drafts, updates), content.sql (pages + ba
                  rag.sql (embeddings, smart search), functions/search (Edge Function), email/ (templates)
 public/          static files: images, brand, og/ previews, snapshot/ (generated, not committed)
 ```
+
+## PostHog product analytics
+
+Set `VITE_POSTHOG_PROJECT_TOKEN` to the public project token from PostHog project settings.
+Set `VITE_POSTHOG_HOST` to that project's ingestion host (defaults to `https://us.i.posthog.com`).
+The shared `.env` supplies both values for GitHub Pages builds. To override them locally,
+use `.env.local` and restart Vite. An empty token disables analytics.
+
+Open a search page and choose a result, then check PostHog's live events. Use a funnel from
+`search results shown` to `search result selected` to measure how often visitors open a result.
+The first event counts wiki matches in the initial results for each live search, before database
+enrichment. Filter by `result_count = 0` to find searches that initially came up empty.
+`search unavailable` counts search loading failures. Pageviews group document loads by section.
+Search terms, article names, URL parameters and document contents are excluded.

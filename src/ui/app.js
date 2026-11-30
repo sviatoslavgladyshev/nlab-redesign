@@ -5,6 +5,7 @@ import '../styles/science.css'; // scientific style for every page but CQTS
 import { attachSuggest } from './suggest.js';
 import { dbEnabled, subscribe } from '../core/db.js';
 import './account.js';
+import { track } from '../core/analytics.js';
 import {
   createIcons, Search, ArrowRight, ArrowUpRight, Sigma, Atom, Lightbulb, BookOpen, BookMarked, PenLine, Quote,
   MessagesSquare, Sparkles, Shuffle, History, Server, Palette, Radio, Calendar, FileText, Presentation,
@@ -46,6 +47,7 @@ export function busy(btn) {
   return () => { btn.innerHTML = html; btn.disabled = false; btn.classList.remove('is-busy'); btn.removeAttribute('aria-busy'); btn.style.minWidth = ''; };
 }
 icons();
+track('$pageview');
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));

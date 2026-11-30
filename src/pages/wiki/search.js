@@ -1,5 +1,6 @@
 // The search page: live results with summaries, kinds, filters, the query syntax help and forum matches.
 // The search engine itself (index, query language, ranking) is in core/search-engine.js.
+import { track } from '../../core/analytics.js';
 import { icons } from '../../ui/app.js';
 import { startPageLoading } from '../../ui/page-loading.js';
 import { esc, pageUrl, displayTitle } from '../../core/nlab.js';
@@ -152,7 +153,10 @@ export async function renderSearch(q0) {
         ? await Promise.all([mod.searchAll(qq, { field: st.field, where: st.where, sort: st.sort }), (topicsP ??= allTopics().catch(() => []))])
         : [{ hits: [] }, []];
     } catch {
-      if (my === seq) $('.sr-main', body).textContent = 'Search is unavailable. Try again in a moment.';
+      if (my === seq) {
+        $('.sr-main', body).textContent = 'Search is unavailable. Try again in a moment.';
+        track('search unavailable');
+      }
       return;
     } finally { stop(); }
     if (my !== seq) return; // a newer query has started
@@ -162,6 +166,10 @@ export async function renderSearch(q0) {
     const words = qq ? mod.terms(qq) : [];
     st.disc = words.length ? topics.filter((t) => t.channel !== 'Latest Changes' && words.every((w) => mod.norm(`${t.t} ${t.excerpt || ''}`).includes(w))).slice(0, 6) : [];
     syncUrl(); header(); draw();
+    // Count the first results users see, before optional database enrichment.
+    if (qq) track('search results shown', {
+      result_count: st.kind === 'all' ? st.hits.length : st.hits.filter((h) => h.kind === st.kind).length,
+    });
     // then the database's smart search: pages close in meaning, and pages that mention the words anywhere
     if (!dbEnabled || !qq || st.where === 'title') return;
     try {
@@ -188,12 +196,20 @@ export async function renderSearch(q0) {
   $('.sr-box', body).addEventListener('submit', (e) => {
     e.preventDefault();
     const h = st.hits[0];
-    if (h && h.score >= 850 && !st.advanced) location.href = pageUrl(h.name);
+    if (h && h.score >= 850 && !st.advanced) {
+      track('search result selected', { placement: 'keyboard' });
+      location.href = pageUrl(h.name);
+    }
   });
   body.addEventListener('change', (e) => {
     if (e.target.matches('[data-f="field"]')) { st.field = e.target.value === '' ? null : +e.target.value; run(input.value); }
   });
   body.addEventListener('click', (e) => {
+    const result = e.target.closest('.sr-best, .sr-item, .sr-disc');
+    if (result) {
+      const placement = result.matches('.sr-best') ? 'best_match' : result.matches('.sr-disc') ? 'forum' : 'list';
+      track('search result selected', { placement });
+    }
     const t = e.target.closest('[data-k], [data-in], [data-sort], [data-sr], [data-ex], .sr-more');
     if (!t) return;
     const d = t.dataset;
