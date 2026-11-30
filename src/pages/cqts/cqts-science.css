@@ -1,8 +1,7 @@
 /* =====================================================================================
    CQTS in the platform's scientific style (see src/styles/science.css): a research centre's
-   pages read like a departmental report, not a product launch. NYU violet stays as the one
-   identity is kept: the lockup, the dark violet headers with the glowing braid, the violet
-   director banner and sign-up band. Everything else follows the platform: serif type,
+   pages read like the rest of the platform, under the centre's own dark violet header with the
+   glowing braid (which shrinks smoothly from the overview to a section). Below it: serif type,
    small-capital rubrics, hairline rules, near-square corners, portraits without dark overlays.
    Every selector starts with `html body.cqts-page` so it outranks cqts.css.
    ===================================================================================== */
@@ -20,12 +19,22 @@ html:not([data-mode="dark"]) body.cqts-page {
 }
 html[data-mode="dark"] body.cqts-page { --cq-tint: #221a2c; --cq-ink: #d9c6f5; }
 
-/* ---------- header: the centre's dark violet and glowing braid stay (cqts.css); only the type and
-   the button shapes follow the platform ---------- */
+/* ---------- header: the centre's dark violet with the glowing braid (cqts.css). Between pages it
+   grows and shrinks smoothly (index.js); only shapes and type follow the platform ---------- */
 html body.cqts-page .cq-hero .cq-lockup { border-radius: var(--cq-r); }
 html body.cqts-page .cq-btn { border-radius: var(--cq-r); }
 html body.cqts-page .cq-hero .cq-stats { border-radius: var(--cq-r); }
 html body.cqts-page .cq-hero .cq-lead { font-family: var(--display); font-size: 18px; line-height: 1.6; }
+html body.cqts-page .cq-title { font-family: var(--display); font-weight: 600; letter-spacing: -0.015em; }
+/* while the header changes size, its new contents fade in rather than jump */
+html body.cqts-page .cq-hero, html body.cqts-page.cq-sub .cq-hero { transition: none; }  /* the height is what moves, measured in index.js */
+html body.cqts-page .cq-hero.is-resizing, html body.cqts-page .cq-hero[style*="height"] { min-height: 0; overflow: hidden; }  /* the overview's min-height must not cut the animation short */
+html body.cqts-page .cq-hero.is-resizing { transition: height .7s cubic-bezier(.45, 0, .2, 1); }
+/* the braid's canvas is taller than a section's header and simply clipped by it */
+html body.cqts-page .cq-field { bottom: auto; height: auto; }
+html body.cqts-page .cq-hero.is-resizing .cq-hero-in { animation: cq-hero-in .5s ease both .12s; }
+@keyframes cq-hero-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { html body.cqts-page .cq-hero.is-resizing { transition: none; } html body.cqts-page .cq-hero.is-resizing .cq-hero-in { animation: none; } }
 
 /* ---------- type and rubrics ---------- */
 html body.cqts-page :is(h2, h3, h4, .cq-head h2) { font-family: var(--display); letter-spacing: -0.01em; }
@@ -78,12 +87,14 @@ html body.cqts-page .cq-pstats { gap: 1px; background: var(--rule); border: 1px 
 html body.cqts-page .cq-pstats > div { border-radius: 0; background: var(--surface); }
 html body.cqts-page .cq-pstats dt { font-family: var(--display); color: var(--ink); }
 html body.cqts-page .cq-pstats dd { color: var(--muted); }
-/* the director keeps the violet banner (cqts.css); the photo gets the platform's corners */
-html body.cqts-page .cq-director { border-radius: var(--cq-card); }
-html body.cqts-page .cq-director .cq-av, html body.cqts-page img.cq-av.photo.big { border-radius: var(--cq-r); }
-/* the people page sits on the centre's lavender, the portrait cards are white on it */
-html body.cqts-page section[data-page="people"] { background: var(--cq-tint); }
-html:not([data-mode="dark"]) body.cqts-page section[data-page="people"] { --cq-tint: #efe8f8; }
+/* the director: an entry with a violet rule, like the platform's featured cards */
+html body.cqts-page .cq-director { color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--cq-card); box-shadow: inset 4px 0 0 var(--cq-violet); }
+html body.cqts-page .cq-director p { color: var(--ink-2); font-family: var(--ui); }
+html body.cqts-page .cq-director .cq-tag { background: var(--cq-tint); color: var(--cq-violet); }
+html body.cqts-page .cq-director .cq-plinks a { color: var(--cq-violet); border-color: var(--outline); }
+html body.cqts-page .cq-director .cq-plinks a:hover { background: var(--cq-tint); }
+html body.cqts-page .cq-director .cq-av, html body.cqts-page img.cq-av.photo.big { box-shadow: 0 0 0 1px var(--rule); border-radius: var(--cq-r); }
+html[data-mode="dark"] html body.cqts-page .cq-director .cq-plinks a { color: #d9c6f5; }
 /* portrait cards: the photograph as it is, the name and position below it on paper */
 html body.cqts-page .cq-grid .cq-person {
   flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; padding: 0; min-height: 0; overflow: hidden;
@@ -114,7 +125,12 @@ html body.cqts-page .cq-alumni :is(a, span) { background: var(--surface); border
 html body.cqts-page .cq-alumni a { color: var(--cq-violet); }
 
 /* profile pages */
-html body.cqts-page .cq-profile-avatar { border-radius: var(--cq-r); }
+html body.cqts-page .cq-profile-avatar { border-radius: var(--cq-r); box-shadow: 0 0 0 1px var(--rule); background: var(--paper-2); }
+html body.cqts-page .cq-profile-avatar > span { display: none; }
+/* no portrait: initials on the same quiet plate as the person's card */
+html body.cqts-page .cq-profile-avatar.is-initials { background: var(--cq-tint); color: var(--cq-violet); }
+html body.cqts-page .cq-profile-avatar.is-initials > span { display: block; font: 500 52px var(--display); letter-spacing: .02em; }
+html[data-mode="dark"] body.cqts-page .cq-profile-avatar.is-initials { color: #d9c6f5; }
 ::view-transition-image-pair(cq-avatar) { border-radius: 6px; }
 
 /* ---------- navigation inside the centre's pages ---------- */
@@ -139,3 +155,68 @@ html body.cqts-page .cq-grid .cq-person p { font-size: 12.5px; line-height: 1.4;
 html body.cqts-page .cq-grid .cq-person > div { display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; }
 html body.cqts-page .cq-grid .cq-person :is(h4, p) { min-height: 0; margin: 0; }
 html body.cqts-page .cq-grid .cq-person h4 { text-align: left; justify-self: start; }
+
+/* ---------- sign-up: the platform's paper band, violet button ---------- */
+html body.cqts-page .updates { background: var(--paper-2); color: var(--ink); border-top: 1px solid var(--rule); }
+html body.cqts-page .updates h2 { color: var(--ink); font-family: var(--display); }
+html body.cqts-page .updates p { color: var(--ink-2); font-family: var(--display); }
+html body.cqts-page .updates .signup-note { color: var(--muted); font-family: var(--ui); font-size: 13px; }
+html body.cqts-page .signup-row { border-radius: var(--cq-r); background: var(--surface); border-color: var(--outline); }
+html body.cqts-page .updates .signup-row:focus-within { border-color: var(--cq-violet); }
+html body.cqts-page .signup button { border-radius: var(--cq-r); background: var(--cq-violet); color: #fff; }
+html body.cqts-page .signup-topics label { border-radius: var(--cq-r); background: var(--surface); border-color: var(--rule); color: var(--ink-2); }
+html body.cqts-page .updates input[type="checkbox"] { border-color: var(--outline); }
+html body.cqts-page .updates input[type="checkbox"]:checked { background: var(--cq-violet); border-color: var(--cq-violet); }
+html body.cqts-page .updates input[type="checkbox"]:checked::after { border-color: #fff; }
+html[data-mode="dark"] html body.cqts-page .signup button { background: #c9a6f5; color: #1a0b2e; }
+
+/* ---------- tabs: the platform's underline tabs; the events sub-sections as plain text tabs ---------- */
+html body.cqts-page .cq-tabs .tabs a[aria-current] { color: var(--cq-violet); border-bottom-color: var(--cq-violet); }
+html body.cqts-page .cq-section-nav { gap: 2px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+html body.cqts-page .cq-section-nav a { border-radius: var(--cq-r); }
+
+/* ---------- tools: one row of plain controls ---------- */
+html body.cqts-page .cq-mat-tools { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; }
+html body.cqts-page .cq-mat-tools > * { margin: 0; }
+html body.cqts-page .cq-mat-search { flex: 1 1 280px; max-width: none; height: 42px; min-width: 220px; }
+html body.cqts-page .cq-select { position: relative; display: inline-flex; align-items: center; }
+html body.cqts-page .cq-select select { appearance: none; -webkit-appearance: none; height: 42px; padding: 0 34px 0 12px; border: 1px solid var(--outline); border-radius: var(--cq-r);
+  background: var(--surface); color: var(--ink); font: 500 14px var(--ui); cursor: pointer; max-width: 260px; }
+html body.cqts-page .cq-select select:focus-visible { outline: 2px solid var(--cq-violet); outline-offset: 1px; }
+html body.cqts-page .cq-select select.is-set { border-color: var(--cq-violet); color: var(--cq-violet); background: var(--cq-tint); }
+html body.cqts-page .cq-select::after { content: ""; position: absolute; right: 13px; top: 50%; width: 7px; height: 7px; margin-top: -5px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); pointer-events: none; }
+html body.cqts-page .cq-clear { all: unset; cursor: pointer; height: 42px; padding: 0 12px; font: 600 14px var(--ui); color: var(--cq-violet); border-radius: var(--cq-r); }
+html body.cqts-page .cq-clear:hover { background: var(--cq-tint); }
+html body.cqts-page .cq-clear[hidden] { display: none; }
+html body.cqts-page .cq-mat-count-line { margin: 14px 0 12px; font: 14px var(--ui); color: var(--muted); }
+@media (max-width: 620px) { html body.cqts-page .cq-select, html body.cqts-page .cq-select select { flex: 1 1 100%; max-width: none; width: 100%; } }
+
+/* people: find someone */
+html body.cqts-page .cq-find { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 28px; }
+html body.cqts-page .cq-find .cq-mat-search { flex: 0 1 420px; }
+html body.cqts-page .cq-find p { font: 14px var(--ui); color: var(--muted); }
+html body.cqts-page .cq-person[hidden], html body.cqts-page .cq-group[hidden], html body.cqts-page .cq-grid[hidden] { display: none !important; }
+
+/* ---------- events: upcoming and past ---------- */
+html body.cqts-page section[data-page="events"] .cq-group { margin: 6px 0 12px; }
+html body.cqts-page section[data-page="events"] .cq-events + .cq-group, html body.cqts-page .cq-events-none + .cq-group { margin-top: 36px; }
+html body.cqts-page .cq-events-none { margin: 0; padding: 16px 18px; border: 1px dashed var(--outline); border-radius: var(--cq-card); font: 15px/1.55 var(--display); color: var(--ink-2); }
+html body.cqts-page .cq-events-none a, html body.cqts-page .cq-head p a { color: var(--cq-violet); text-decoration: underline; text-underline-offset: 3px; }
+html body.cqts-page [hidden] { display: none !important; }
+
+/* ---------- get involved: each way has its own actions ---------- */
+html body.cqts-page .cq-way { cursor: default; }
+html body.cqts-page .cq-way-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: auto; padding-top: 14px; }
+html body.cqts-page .cq-way-actions .cq-btn { height: 38px; padding: 0 14px; font-size: 14px; }
+html body.cqts-page .cq-way-actions .cq-btn svg { width: 16px; height: 16px; }
+html body.cqts-page .cq-way-link { display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--ui); color: var(--cq-violet); }
+html body.cqts-page .cq-way-link svg { width: 15px; height: 15px; transition: transform .2s; }
+html body.cqts-page .cq-way-link:hover svg { transform: translateX(3px); }
+/* buttons on white cards (the base .cq-btn is styled for the dark violet header) */
+html body.cqts-page .cq-way-actions .cq-btn { color: var(--cq-violet); background: var(--surface); border: 1px solid var(--outline); backdrop-filter: none; transform: none; }
+html body.cqts-page .cq-way-actions .cq-btn:hover { background: var(--cq-tint); border-color: color-mix(in srgb, var(--cq-violet) 35%, var(--outline)); }
+html body.cqts-page .cq-way-actions .cq-btn.primary { color: #fff; background: var(--cq-violet); border-color: var(--cq-violet); }
+html body.cqts-page .cq-way-actions .cq-btn.primary:hover { background: #45056f; }
+html[data-mode="dark"] body.cqts-page .cq-way-actions .cq-btn { color: #d9c6f5; }
+html[data-mode="dark"] body.cqts-page .cq-way-actions .cq-btn.primary { background: #c9a6f5; border-color: #c9a6f5; color: #1a0b2e; }
+html body.cqts-page .cq-way-actions .cq-way-link { flex-basis: 100%; margin-top: 2px; }
