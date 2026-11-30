@@ -1,7 +1,7 @@
 // nLab redesign — shared behaviour (icons, reveal, nav, search, hero diagram)
 import '../styles/base.css';
 import '../styles/theme.css';
-import '../styles/science.css'; // scientific style for every page but CQTS
+import '../styles/simple.css'; // plain, app-like style for every page but CQTS
 import { attachSuggest } from './suggest.js';
 import { dbEnabled, subscribe } from '../core/db.js';
 import './account.js';

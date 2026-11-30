@@ -1,7 +1,7 @@
 // CQTS page: shared behaviour + tab highlighting while scrolling.
 import '../../ui/app.js';
 import './cqts.css';
-import './cqts-science.css'; // the platform's scientific style, in NYU violet
+import './cqts-simple.css'; // the platform's simple style, in NYU violet
 import credits from '../../data/credits.json';
 import { icons } from '../../ui/app.js';
 import { braidArt, becArt } from './pillar-art.js';

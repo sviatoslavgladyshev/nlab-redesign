@@ -1,19 +1,18 @@
 /* =====================================================================================
-   CQTS in the platform's scientific style (see src/styles/science.css): a research centre's
-   pages read like the rest of the platform, under the centre's own dark violet header with the
-   glowing braid (which shrinks smoothly from the overview to a section). Below it: serif type,
-   small-capital rubrics, hairline rules, near-square corners, portraits without dark overlays.
+   CQTS in the platform's simple style (see src/styles/simple.css): a research centre's pages
+   read like the rest of the platform, under the centre's own dark violet header with the glowing
+   braid (which shrinks smoothly from the overview to a section). Below it: one sans-serif face,
+   plain labels, white cards with a light border and a gentle hover, portraits without overlays.
    Every selector starts with `html body.cqts-page` so it outranks cqts.css.
    ===================================================================================== */
 
 html body.cqts-page {
-  --display: 'Source Serif 4 Variable', 'Iowan Old Style', Georgia, serif;
-  --cq-r: 6px; --cq-card: 10px;
+  --display: var(--font);
+  --cq-r: 10px; --cq-card: 14px;
   --cq-ink: #3b0a6b;
 }
 html:not([data-mode="dark"]) body.cqts-page {
-  --paper: #fcfbf8; --paper-2: #f4f2ec; --surface: #ffffff; --rule: #e4e1d9; --outline: #cfcbc1;
-  --ink: #1a1b1e; --ink-2: #3b3e44; --muted: #5d6169; --faint: #8b8e94;
+  --paper: #ffffff; --paper-2: #f5f6f8; --surface: #ffffff; --rule: #e6e8eb; --outline: #d4d8dd;
   --cq-tint: #f3eff8;
   background: var(--paper);
 }
@@ -24,8 +23,8 @@ html[data-mode="dark"] body.cqts-page { --cq-tint: #221a2c; --cq-ink: #d9c6f5; }
 html body.cqts-page .cq-hero .cq-lockup { border-radius: var(--cq-r); }
 html body.cqts-page .cq-btn { border-radius: var(--cq-r); }
 html body.cqts-page .cq-hero .cq-stats { border-radius: var(--cq-r); }
-html body.cqts-page .cq-hero .cq-lead { font-family: var(--display); font-size: 18px; line-height: 1.6; }
-html body.cqts-page .cq-title { font-family: var(--display); font-weight: 600; letter-spacing: -0.015em; }
+html body.cqts-page .cq-hero .cq-lead { font-family: var(--font); font-size: 18px; line-height: 1.6; }
+html body.cqts-page .cq-title { font-family: var(--font); font-weight: 650; letter-spacing: -0.025em; }
 /* while the header changes size, its new contents fade in rather than jump */
 html body.cqts-page .cq-hero, html body.cqts-page.cq-sub .cq-hero { transition: none; }  /* the height is what moves, measured in index.js */
 html body.cqts-page .cq-hero.is-resizing, html body.cqts-page .cq-hero[style*="height"] { min-height: 0; overflow: hidden; }  /* the overview's min-height must not cut the animation short */
@@ -36,37 +35,40 @@ html body.cqts-page .cq-hero.is-resizing .cq-hero-in { animation: cq-hero-in .5s
 @keyframes cq-hero-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { html body.cqts-page .cq-hero.is-resizing { transition: none; } html body.cqts-page .cq-hero.is-resizing .cq-hero-in { animation: none; } }
 
-/* ---------- type and rubrics ---------- */
-html body.cqts-page :is(h2, h3, h4, .cq-head h2) { font-family: var(--display); letter-spacing: -0.01em; }
-html body.cqts-page .cq-kicker { font: 500 15px/1.3 var(--display); font-variant-caps: all-small-caps; letter-spacing: .04em; text-transform: none; color: var(--cq-violet); }
+/* ---------- type: one sans-serif face, plain labels ---------- */
+html body.cqts-page :is(h2, h3, h4, .cq-head h2) { font-family: var(--font); letter-spacing: -0.022em; }
+html body.cqts-page .cq-head h2 { font-weight: 650; }
+html body.cqts-page .cq-kicker { font: 600 13px/1.3 var(--ui); letter-spacing: .02em; text-transform: none; color: var(--cq-violet); }
 html[data-mode="dark"] body.cqts-page .cq-kicker { color: #c9a6f5; }
-html body.cqts-page .cq-head p { font-family: var(--display); font-size: 18px; line-height: 1.6; color: var(--ink-2); }
+html body.cqts-page .cq-head p { font-family: var(--ui); font-size: 17px; line-height: 1.55; color: var(--muted); }
 html body.cqts-page .cq-glyphs { display: none; }   /* floating decorative symbols in the margins */
 
-/* ---------- surfaces: no gradients, no lift; hairlines and near-square corners ---------- */
+/* ---------- surfaces: white cards, light border, gentle hover ---------- */
 html body.cqts-page :is(.cq-sym, .cq-join, .cq-profile-page) { background: var(--paper); }
 html body.cqts-page .cq-alt { background: var(--paper-2); }
 html body.cqts-page :is(.cq-pillar, .cq-talk, .cq-serie, .cq-event, .cq-way, .cq-tile, .cq-mat, .cq-person, .cq-timeline li > div, .cq-campus) {
   border-radius: var(--cq-card); box-shadow: none;
 }
-html body.cqts-page :is(.cq-pillar, .cq-talk, .cq-serie, a.cq-event, .cq-way, .cq-tile, .cq-mat, .cq-person):hover { transform: none; box-shadow: none; border-color: var(--outline); }
+html body.cqts-page :is(.cq-pillar, .cq-talk, .cq-serie, .cq-event, .cq-way, .cq-tile, .cq-mat, .cq-person) { transition: border-color .2s, box-shadow .2s, transform .2s; }
+html body.cqts-page :is(.cq-pillar, .cq-talk, .cq-serie, a.cq-event, .cq-tile, .cq-mat, .cq-person):hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(40, 10, 80, .08); border-color: color-mix(in srgb, var(--cq-violet) 30%, var(--rule)); }
+html body.cqts-page .cq-way:hover { transform: none; box-shadow: 0 4px 16px rgba(40, 10, 80, .06); border-color: var(--outline); }
 html body.cqts-page :is(.cq-tag, .cq-areas span, .cq-talk .links a, .cq-plinks a, .cq-alumni a, .cq-alumni span, .cq-chips button, .cq-mat-links a, .cq-mat-search, .cq-btn-outline, .cq-section-nav a, .cq-ic, .cq-date, .cq-timeline time) {
   border-radius: var(--cq-r);
 }
-html body.cqts-page .cq-tag { border-radius: 4px; }
+html body.cqts-page .cq-tag { border-radius: 6px; }
 html body.cqts-page .cq-timeline::before { background: var(--outline); }
 html body.cqts-page .cq-pillar-art { border-radius: 0; }
 html body.cqts-page .cq-pillar.theory .cq-pillar-art { background: var(--cq-tint); border-bottom: 1px solid var(--rule); }
-html body.cqts-page .cq-group { font: 500 16px/1.3 var(--display); font-variant-caps: all-small-caps; letter-spacing: .04em; text-transform: none; color: var(--muted); }
-html body.cqts-page .cq-pillar-art.photo.is-live::after { border-radius: 4px; font-family: var(--display); font-style: italic; }
-html body.cqts-page .cq-campus figcaption { border-radius: 4px; font-family: var(--display); font-style: italic; backdrop-filter: none; }
+html body.cqts-page .cq-group { font: 600 14px/1.3 var(--ui); letter-spacing: .01em; text-transform: none; color: var(--ink-2); }
+html body.cqts-page .cq-pillar-art.photo.is-live::after { border-radius: 6px; font-family: var(--ui); font-style: normal; }
+html body.cqts-page .cq-campus figcaption { border-radius: 6px; font-family: var(--ui); font-style: normal; }
 html body.cqts-page .progress { background: var(--cq-violet); }
 
 /* the featured tile and the lead talk: violet rule and tinted paper instead of a gradient slab */
-html body.cqts-page .cq-tile.featured { color: var(--ink); background: var(--cq-tint); border: 1px solid color-mix(in srgb, var(--cq-violet) 30%, var(--rule)); box-shadow: inset 4px 0 0 var(--cq-violet); }
+html body.cqts-page .cq-tile.featured { color: var(--ink); background: var(--cq-tint); border: 1px solid color-mix(in srgb, var(--cq-violet) 30%, var(--rule)); box-shadow: inset 3px 0 0 var(--cq-violet); }
 html body.cqts-page .cq-tile.featured :is(h3, b, p, span, a, svg) { color: inherit; }
 html body.cqts-page .cq-tile.featured .cq-ic { background: var(--surface); color: var(--cq-violet); }
-html body.cqts-page .cq-talk.lead-talk { color: var(--ink); background: var(--surface); border: 1px solid var(--rule); box-shadow: inset 4px 0 0 var(--cq-violet); }
+html body.cqts-page .cq-talk.lead-talk { color: var(--ink); background: var(--surface); border: 1px solid var(--rule); box-shadow: inset 3px 0 0 var(--cq-violet); }
 html body.cqts-page .cq-talk.lead-talk .cq-talk-art { background: var(--cq-tint); }
 html body.cqts-page .cq-talk.lead-talk h3 { color: var(--ink); }
 html body.cqts-page .cq-talk.lead-talk .who a, html body.cqts-page .cq-talk.lead-talk .links a { color: var(--cq-violet); }
@@ -88,13 +90,13 @@ html body.cqts-page .cq-pstats > div { border-radius: 0; background: var(--surfa
 html body.cqts-page .cq-pstats dt { font-family: var(--display); color: var(--ink); }
 html body.cqts-page .cq-pstats dd { color: var(--muted); }
 /* the director: an entry with a violet rule, like the platform's featured cards */
-html body.cqts-page .cq-director { color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--cq-card); box-shadow: inset 4px 0 0 var(--cq-violet); }
+html body.cqts-page .cq-director { color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--cq-card); box-shadow: inset 3px 0 0 var(--cq-violet); }
 html body.cqts-page .cq-director p { color: var(--ink-2); font-family: var(--ui); }
 html body.cqts-page .cq-director .cq-tag { background: var(--cq-tint); color: var(--cq-violet); }
 html body.cqts-page .cq-director .cq-plinks a { color: var(--cq-violet); border-color: var(--outline); }
 html body.cqts-page .cq-director .cq-plinks a:hover { background: var(--cq-tint); }
 html body.cqts-page .cq-director .cq-av, html body.cqts-page img.cq-av.photo.big { box-shadow: 0 0 0 1px var(--rule); border-radius: var(--cq-r); }
-html[data-mode="dark"] html body.cqts-page .cq-director .cq-plinks a { color: #d9c6f5; }
+html[data-mode="dark"] body.cqts-page .cq-director .cq-plinks a { color: #d9c6f5; }
 /* portrait cards: the photograph as it is, the name and position below it on paper */
 html body.cqts-page .cq-grid .cq-person {
   flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; padding: 0; min-height: 0; overflow: hidden;
@@ -131,7 +133,7 @@ html body.cqts-page .cq-profile-avatar > span { display: none; }
 html body.cqts-page .cq-profile-avatar.is-initials { background: var(--cq-tint); color: var(--cq-violet); }
 html body.cqts-page .cq-profile-avatar.is-initials > span { display: block; font: 500 52px var(--display); letter-spacing: .02em; }
 html[data-mode="dark"] body.cqts-page .cq-profile-avatar.is-initials { color: #d9c6f5; }
-::view-transition-image-pair(cq-avatar) { border-radius: 6px; }
+::view-transition-image-pair(cq-avatar) { border-radius: 10px; }
 
 /* ---------- navigation inside the centre's pages ---------- */
 html body.cqts-page .cq-section-nav a:hover, html body.cqts-page .cq-section-nav a[aria-current] { background: var(--cq-tint); color: var(--cq-violet); }
@@ -159,7 +161,7 @@ html body.cqts-page .cq-grid .cq-person h4 { text-align: left; justify-self: sta
 /* ---------- sign-up: the platform's paper band, violet button ---------- */
 html body.cqts-page .updates { background: var(--paper-2); color: var(--ink); border-top: 1px solid var(--rule); }
 html body.cqts-page .updates h2 { color: var(--ink); font-family: var(--display); }
-html body.cqts-page .updates p { color: var(--ink-2); font-family: var(--display); }
+html body.cqts-page .updates p { color: var(--ink-2); font-family: var(--ui); }
 html body.cqts-page .updates .signup-note { color: var(--muted); font-family: var(--ui); font-size: 13px; }
 html body.cqts-page .signup-row { border-radius: var(--cq-r); background: var(--surface); border-color: var(--outline); }
 html body.cqts-page .updates .signup-row:focus-within { border-color: var(--cq-violet); }
@@ -168,7 +170,7 @@ html body.cqts-page .signup-topics label { border-radius: var(--cq-r); backgroun
 html body.cqts-page .updates input[type="checkbox"] { border-color: var(--outline); }
 html body.cqts-page .updates input[type="checkbox"]:checked { background: var(--cq-violet); border-color: var(--cq-violet); }
 html body.cqts-page .updates input[type="checkbox"]:checked::after { border-color: #fff; }
-html[data-mode="dark"] html body.cqts-page .signup button { background: #c9a6f5; color: #1a0b2e; }
+html[data-mode="dark"] body.cqts-page .signup button { background: #c9a6f5; color: #1a0b2e; }
 
 /* ---------- tabs: the platform's underline tabs; the events sub-sections as plain text tabs ---------- */
 html body.cqts-page .cq-tabs .tabs a[aria-current] { color: var(--cq-violet); border-bottom-color: var(--cq-violet); }
@@ -200,7 +202,7 @@ html body.cqts-page .cq-person[hidden], html body.cqts-page .cq-group[hidden], h
 /* ---------- events: upcoming and past ---------- */
 html body.cqts-page section[data-page="events"] .cq-group { margin: 6px 0 12px; }
 html body.cqts-page section[data-page="events"] .cq-events + .cq-group, html body.cqts-page .cq-events-none + .cq-group { margin-top: 36px; }
-html body.cqts-page .cq-events-none { margin: 0; padding: 16px 18px; border: 1px dashed var(--outline); border-radius: var(--cq-card); font: 15px/1.55 var(--display); color: var(--ink-2); }
+html body.cqts-page .cq-events-none { margin: 0; padding: 16px 18px; border: 1px dashed var(--outline); border-radius: var(--cq-card); font: 15px/1.55 var(--ui); color: var(--ink-2); }
 html body.cqts-page .cq-events-none a, html body.cqts-page .cq-head p a { color: var(--cq-violet); text-decoration: underline; text-underline-offset: 3px; }
 html body.cqts-page [hidden] { display: none !important; }
 
@@ -220,3 +222,19 @@ html body.cqts-page .cq-way-actions .cq-btn.primary:hover { background: #45056f;
 html[data-mode="dark"] body.cqts-page .cq-way-actions .cq-btn { color: #d9c6f5; }
 html[data-mode="dark"] body.cqts-page .cq-way-actions .cq-btn.primary { background: #c9a6f5; border-color: #c9a6f5; color: #1a0b2e; }
 html body.cqts-page .cq-way-actions .cq-way-link { flex-basis: 100%; margin-top: 2px; }
+
+/* ---------- no reading face: subtitles and accents in the interface font ---------- */
+html body.cqts-page .cq-talk .sub { font: 14.5px/1.45 var(--ui); color: var(--muted); }
+html body.cqts-page :is(.cq-title em, .cq-head em) { font-style: normal; }
+
+/* ---------- section titles the same size as on the platform's pages ---------- */
+html body.cqts-page .cq-head h2 { font-size: clamp(26px, 3vw, 38px); line-height: 1.15; }
+html body.cqts-page .cq-head p:not(.cq-kicker) { font-size: 18px; }
+html[data-mode="dark"] body.cqts-page .signup button:hover { background: #d8bffa; }
+html[data-mode="dark"] body.cqts-page .signup button:focus-visible { outline-color: #c9a6f5; }
+
+/* ---------- overview: one tile per tab, in one row ---------- */
+html body.cqts-page .cq-explore { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { html body.cqts-page .cq-explore { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { html body.cqts-page .cq-explore { grid-template-columns: 1fr; } }
+html body.cqts-page .cq-tile .cq-go { margin-top: auto; }
