@@ -92,12 +92,17 @@ function profileMarkup(slug) {
   const p = PEOPLE[slug];
   if (!p) return '';
   const name = profileDisplayName(p, slug);
+  // only people whose card shows a portrait have one; the others get their initials straight away
+  // (no attempt to load a photo that isn't there, so no broken-image flash)
+  const hasPhoto = (sl) => !!document.querySelector(`img.cq-av.photo[src$="people/${sl}.jpg"]`);
   const field = (label, value) => value ? `<div class="cq-profile-field"><dt>${label}</dt><dd>${esc(value)}</dd></div>` : '';
   const about = p.bio || `${name} is ${p.role} at ${p.affiliation}. At CQTS, this work contributes to the center’s broader program in quantum systems, topology and emerging quantum technologies.`;
   return `<div class="cq-profile-top">
     <a class="cq-back" href="cqts/people/"><i data-lucide="arrow-left"></i>All CQTS people</a>
     <div class="cq-profile-hero">
-      <div class="cq-profile-avatar"><img src="img/people/${slug}.jpg" alt="${esc(name)}" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${esc(initials(p.name || slug.replace(/-/g, ' ')))}</span></div>
+      ${hasPhoto(slug)
+        ? `<div class="cq-profile-avatar"><img src="img/people/${slug}.jpg" alt="${esc(name)}" onerror="this.parentNode.classList.add('is-initials');this.remove()"><span>${esc(initials(p.name || slug.replace(/-/g, ' ')))}</span></div>`
+        : `<div class="cq-profile-avatar is-initials" role="img" aria-label="${esc(name)}"><span>${esc(initials(p.name || slug.replace(/-/g, ' ')))}</span></div>`}
       <div><h2>${esc(name)}</h2><p>${esc(p.role)}</p></div>
     </div>
   </div>
@@ -227,9 +232,36 @@ function go(pg, push = true, profile = '', anchor = '') {
     land();
   };
   if (push) history.pushState({ cq: pg, profile }, '', new URL(profile ? `cqts/${profile}/` : pg ? `cqts/${pg}/${anchor ? `#${anchor}` : ''}` : 'cqts/', document.baseURI));
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { swap(); return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { swap(); return; }
   // people ↔ profile: name the card's photo/name/role and the profile's, so they morph into each other
   const person = profile || profileSlug;
+  const personal = person && (profile ? !profileSlug : pg === 'people');
+  // Between sections the violet header simply changes height: from the overview's full header down
+  // to a section's compact one (and back), while its new words fade in. The page below follows.
+  if (!personal || !document.startViewTransition) {
+    const hero = document.querySelector('.cq-hero');
+    const from = hero.getBoundingClientRect().height;
+    swap();
+    const to = hero.getBoundingClientRect().height;
+    if (Math.abs(to - from) < 2) return;
+    hero.classList.remove('is-resizing');
+    hero.style.height = `${from}px`; // hold the old height while the new page is laid out and painted
+    // start on a later frame: the first frame of a page (the overview starts its live pictures) can be
+    // long, and a transition started before it would seem to jump halfway at once
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      hero.classList.add('is-resizing');
+      hero.style.height = `${to}px`;
+    }));
+    const done = (e) => {
+      if (e && (e.target !== hero || e.propertyName !== 'height')) return;
+      hero.removeEventListener('transitionend', done);
+      hero.classList.remove('is-resizing');
+      hero.style.height = '';
+    };
+    hero.addEventListener('transitionend', done);
+    setTimeout(done, 1100); // in case the transition never reports its end
+    return;
+  }
   const cardParts = (slug) => {
     const card = document.querySelector(`[data-profile="${slug}"]`);
     return card ? [card.querySelector('.cq-av'), card.querySelector('h3, h4'), card.querySelector('h3 + p, h4 + p')] : [];
@@ -238,7 +270,6 @@ function go(pg, push = true, profile = '', anchor = '') {
   const NAMES = ['cq-avatar', 'cq-name', 'cq-role'];
   const tag = (els) => els.forEach((el, i) => { if (el) el.style.viewTransitionName = NAMES[i]; });
   const untag = () => document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => { el.style.viewTransitionName = ''; });
-  const personal = person && (profile ? !profileSlug : pg === 'people');
   if (personal) { document.documentElement.classList.add('cq-vt-person'); tag(profile ? cardParts(profile) : profileParts()); }
   const t = document.startViewTransition(() => {
     untag();
@@ -266,26 +297,85 @@ addEventListener('popstate', () => {
   go(PEOPLE[next] ? '' : next, false, PEOPLE[next] ? next : '');
 });
 
+/* ---------- Events: upcoming and past, by date ----------
+   Each event carries data-start / data-end (ISO dates). Upcoming ones (not yet over) are listed
+   soonest first; past ones newest first. Add an event to the page and it lands in the right list,
+   and moves to the past by itself once its last day is over. */
+{
+  const up = document.getElementById('events-upcoming'), past = document.getElementById('events-past');
+  if (up && past) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const all = [...document.querySelectorAll('#events-upcoming [data-end], #events-past [data-end]')];
+    const day = (el, k) => new Date(`${el.dataset[k]}T00:00:00`);
+    const coming = all.filter((el) => day(el, 'end') >= today).sort((a, b) => day(a, 'start') - day(b, 'start'));
+    const gone = all.filter((el) => day(el, 'end') < today).sort((a, b) => day(b, 'start') - day(a, 'start'));
+    up.replaceChildren(...coming); past.replaceChildren(...gone);
+    up.hidden = !coming.length;
+    document.getElementById('events-none').hidden = !!coming.length;
+    document.getElementById('events-past-title').hidden = !gone.length; past.hidden = !gone.length;
+  }
+}
+
+/* ---------- "Get announcements" links: go to the sign-up, tick what they asked for ---------- */
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-signup]');
+  if (!a) return;
+  const form = document.querySelector('#updates form.signup');
+  if (!form) return;
+  e.preventDefault();
+  const want = a.dataset.signup;
+  form.querySelectorAll('input[name="topic"]').forEach((box) => { if (box.value === want) box.checked = true; });
+  document.getElementById('updates').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  setTimeout(() => form.querySelector('input[type="email"]')?.focus({ preventScroll: true }), 450);
+});
+
+/* ---------- People: find someone by name or position ---------- */
+const peopleQ = document.getElementById('people-q');
+if (peopleQ) {
+  const cards = [...document.querySelectorAll('section[data-page="people"] .cq-person, section[data-page="people"] .cq-alumni > *')];
+  const fold = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const text = new Map(cards.map((c) => [c, fold(c.textContent)]));
+  const filter = () => {
+    const q = fold(peopleQ.value.trim());
+    let shown = 0;
+    cards.forEach((c) => { const hit = !q || text.get(c).includes(q); c.hidden = !hit; if (hit) shown += 1; });
+    // a group heading disappears with the last person under it
+    document.querySelectorAll('section[data-page="people"] .cq-group').forEach((h) => {
+      const list = h.nextElementSibling;
+      const any = list && [...list.children].some((c) => !c.hidden);
+      h.hidden = !any; if (list) list.hidden = !any;
+    });
+    document.getElementById('people-count').textContent = q ? (shown ? `${shown} ${shown === 1 ? 'person' : 'people'} found` : 'Nobody matches — try a surname or a field such as “physics”.') : '';
+  };
+  peopleQ.addEventListener('input', filter);
+}
+
 /* ---------- Materials: every talk with slides, videos or papers ---------- */
 const matList = document.getElementById('mat-list');
 if (matList) {
   const ICON = { Slides: 'presentation', Video: 'play', Paper: 'file-text', Notes: 'scroll-text', Poster: 'file-text' };
   const st = { type: '', series: '', year: '', q: '', shown: 24 };
   let DATA = [];
-  const chip = (group, value, label, n) => `<button type="button" data-${group}="${value}" aria-pressed="${st[group] === value}">${label}${n != null ? `<em>${n}</em>` : ''}</button>`;
   const match = (x, skip) => (skip === 'type' || !st.type || x.links.some((l) => l.type === st.type))
     && (skip === 'series' || !st.series || x.series === st.series) && (skip === 'year' || !st.year || x.year === st.year)
     && (!st.q || `${x.title} ${x.speakers.join(' ')}`.toLowerCase().includes(st.q));
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // a menu lists every choice with how many talks it would leave, given the other filters
+  const menu = (id, key, all, options) => {
+    const el = document.getElementById(id);
+    el.innerHTML = `<option value="">${all}</option>` + options.map(([v, label, n]) => `<option value="${esc(v)}"${st[key] === v ? ' selected' : ''}${n === 0 && st[key] !== v ? ' disabled' : ''}>${esc(label)}${n != null ? ` (${n})` : ''}</option>`).join('');
+    el.value = st[key];
+    el.classList.toggle('is-set', !!st[key]);
+  };
   function draw() {
     const count = (fn) => DATA.filter(fn).length;
-    const types = ['Slides', 'Video', 'Paper', 'Notes'];
-    document.getElementById('mat-types').innerHTML = chip('type', '', 'All materials', count((x) => match(x, 'type')))
-      + types.map((t) => chip('type', t, t === 'Video' ? 'Videos' : t === 'Paper' ? 'Papers' : t, count((x) => match(x, 'type') && x.links.some((l) => l.type === t)))).join('');
+    const types = [['Slides', 'Slides'], ['Video', 'Videos'], ['Paper', 'Papers'], ['Notes', 'Notes']];
+    menu('mat-type', 'type', `All kinds (${count((x) => match(x, 'type'))})`, types.map(([t, label]) => [t, label, count((x) => match(x, 'type') && x.links.some((l) => l.type === t))]));
     const series = [...new Set(DATA.map((x) => x.series))];
-    document.getElementById('mat-series').innerHTML = chip('series', '', 'All series') + series.map((s) => chip('series', s, s, count((x) => match(x, 'series') && x.series === s))).join('');
+    menu('mat-series', 'series', 'All series', series.map((v) => [v, v, count((x) => match(x, 'series') && x.series === v)]));
     const years = [...new Set(DATA.map((x) => x.year))].sort().reverse();
-    document.getElementById('mat-years').innerHTML = chip('year', '', 'Any year') + years.map((y) => chip('year', y, y)).join('');
+    menu('mat-year', 'year', 'Any year', years.map((y) => [y, y, count((x) => match(x, 'year') && x.year === y)]));
+    document.getElementById('mat-clear').hidden = !(st.type || st.series || st.year || st.q);
     const list = DATA.filter((x) => match(x));
     document.getElementById('mat-count').textContent = `${list.length} talk${list.length === 1 ? '' : 's'} with materials`;
     matList.innerHTML = list.slice(0, st.shown).map((x) => `<article class="cq-mat">
@@ -304,9 +394,14 @@ if (matList) {
     const prev = onPageShown;
     onPageShown = (pg) => { prev(pg); if (pg === 'research') draw(); };
   }).catch(() => { matList.innerHTML = '<p class="cq-loading">Materials could not be loaded.</p>'; });
-  document.querySelector('.cq-mat-tools')?.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    const [k, v] = Object.entries(b.dataset)[0]; st[k] = st[k] === v ? '' : v; st.shown = 24; draw();
+  // the three menus filter at once; "Clear filters" puts everything back
+  [['mat-type', 'type'], ['mat-series', 'series'], ['mat-year', 'year']].forEach(([id, key]) => {
+    document.getElementById(id)?.addEventListener('change', (e) => { st[key] = e.target.value; st.shown = 24; draw(); });
+  });
+  document.getElementById('mat-clear')?.addEventListener('click', () => {
+    Object.assign(st, { type: '', series: '', year: '', q: '', shown: 24 });
+    document.getElementById('mat-q').value = '';
+    draw();
   });
   document.getElementById('mat-q')?.addEventListener('input', (e) => { st.q = e.target.value.trim().toLowerCase(); st.shown = 24; draw(); });
   document.getElementById('mat-more')?.addEventListener('click', () => { st.shown += 24; draw(); });
@@ -340,9 +435,14 @@ if (hero && canvas) {
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, t = 0, running = true, scrollShift = 0;
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
+  // The canvas keeps one tall size (at least the overview's header) and is never rebuilt while the
+  // header grows or shrinks between pages: the header just shows more or less of it. Rebuilding a
+  // canvas clears it, which made the braid flicker away during the change, and is slow.
   const resize = () => {
+    const w = hero.clientWidth, h = Math.max(hero.clientHeight, 760, H);
+    if (w === W && h === H) return;
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    W = hero.clientWidth; H = hero.clientHeight;
+    W = w; H = h;
     canvas.width = W * dpr; canvas.height = H * dpr;
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
