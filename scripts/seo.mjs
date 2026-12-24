@@ -2,6 +2,7 @@
 //  • dist/wiki/<Page>/index.html for the most-linked articles — real pages (HTTP 200) with their own
 //    title, description, canonical URL, link-preview tags and structured data
 //  • dist/cqts/<section>/index.html for every CQTS page
+//  • dist/write.html, recent.html, all.html and search.html, each with its own preview
 //  • dist/404.html — the app shell that serves every other article and old .html links
 //  • dist/sitemap.xml and dist/robots.txt
 //
@@ -10,7 +11,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { SITE, PAGES, JSONLD, seoTags, articleJsonld } from '../vite.config.js';
+import { SITE, PAGES, TOOLS, JSONLD, seoTags, articleJsonld } from '../vite.config.js';
 import { isExcludedPage } from '../src/core/page-visibility.js';
 import { articleMeta } from './article-meta.mjs';
 import { PEOPLE } from '../src/pages/cqts/people.js';
@@ -75,6 +76,7 @@ for (const [name, file] of [['home', 'index.html'], ['library', 'library/index.h
   const page = PAGES[file];
   await write(file, withSeo(hinted(await withView(name), name, name === 'library' ? 'snapshot/library.json' : ''), seoTags({ ...page, url: SITE + page.path, jsonld: JSONLD[file] })));
 }
+for (const [name, page] of Object.entries(TOOLS)) await write(`${name}.html`, withSeo(built, seoTags({ ...page, url: SITE + page.path })));
 const lib = JSON.parse(await readFile(new URL('../public/snapshot/library.json', import.meta.url), 'utf8'));
 const idx = JSON.parse(await readFile(new URL('../public/snapshot/nlab-index.json', import.meta.url), 'utf8'));
 const dirOf = new Map(idx.pages.map(([d, n]) => [n, d]));
@@ -106,7 +108,7 @@ const cqShell = await read('cqts/index.html');
 urls.push(`${SITE}cqts/`);
 for (const [slug, [title, description]] of Object.entries(CQTS)) {
   const url = `${SITE}cqts/${slug}/`;
-  await write(`cqts/${slug}/index.html`, withSeo(cqShell, seoTags({ title: `${title} — CQTS, NYU Abu Dhabi`, description, url, image: 'og/cqts.png' })));
+  await write(`cqts/${slug}/index.html`, withSeo(cqShell, seoTags({ title: `${title} — CQTS, NYU Abu Dhabi`, description, url, image: 'og/cqts.jpg' })));
   urls.push(url);
 }
 for (const [slug, { name }] of Object.entries(PEOPLE)) {
@@ -114,7 +116,7 @@ for (const [slug, { name }] of Object.entries(PEOPLE)) {
   await write(`cqts/${slug}/index.html`, withSeo(cqShell, seoTags({
     title: `${name} — CQTS, NYU Abu Dhabi`,
     description: `${name} — profile, research interests and contact details at the Center for Quantum and Topological Systems, NYU Abu Dhabi.`,
-    url, image: 'og/cqts.png', type: 'profile',
+    url, image: 'og/cqts.jpg', type: 'profile',
     jsonld: { '@context': 'https://schema.org', '@type': 'ProfilePage', name: `${name} — CQTS`, url, mainEntity: { '@type': 'Person', name }, isPartOf: { '@type': 'ResearchOrganization', name: 'Center for Quantum and Topological Systems' } },
   })));
   urls.push(url);
@@ -127,7 +129,7 @@ await write('profile/index.html', withSeo(shell, `<title>My profile — nLab</ti
 await write('profile/settings/index.html', withSeo(shell, `<title>Profile settings — nLab</title>\n<meta name="robots" content="noindex">`));
 
 const today = new Date().toISOString().slice(0, 10);
-const top = [SITE, `${SITE}library/`, `${SITE}forum/`, `${SITE}recent`];
+const top = [SITE, `${SITE}library/`, `${SITE}forum/`, `${SITE}recent`, `${SITE}all`, `${SITE}write`];
 await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...top, ...urls].map((u) => `  <url><loc>${u.replace(/&/g, '&amp;')}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 await write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 console.log(`SEO: ${made} article pages, ${Object.keys(CQTS).length} CQTS pages, sitemap with ${top.length + urls.length} URLs.`);

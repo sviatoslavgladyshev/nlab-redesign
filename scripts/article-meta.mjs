@@ -1,6 +1,6 @@
 // Per-article link-preview data (title, description, image), shared by the dev server
 // (vite.config.js), the static page generator (scripts/seo.mjs) and the preview-image renderer
-// (scripts/og-articles.mjs). Reads public/snapshot/search.json, written by mirror-index.mjs.
+// (scripts/og-cards.mjs). Reads public/snapshot/search.json, written by mirror-index.mjs.
 import { readFileSync, existsSync } from 'node:fs';
 
 const ROOT = new URL('../', import.meta.url);
@@ -54,7 +54,7 @@ export function articleMeta(rawName) {
   if (description.length > 200) description = `${description.slice(0, 197).replace(/\s+\S*$/, '')}…`;
   if (!description) description = e?.kind === 'p' ? `${title} — on the nLab, the open wiki for mathematics and physics.` : `${title} on the nLab, the open wiki for mathematics and physics.`;
   const slug = ogSlug(real);
-  const image = existsSync(new URL(`public/og/wiki/${slug}.jpg`, ROOT)) ? `og/wiki/${slug}.jpg` : 'og/article.png';
-  return { name: real, title, description, kind: e?.kind || 'c', kindLabel: KIND[e?.kind] || 'Article', fields: e?.fields || [], inbound: e?.inbound || 0, image, slug, known: !!e };
+  const image = existsSync(new URL(`public/og/wiki/${slug}.jpg`, ROOT)) ? `og/wiki/${slug}.jpg` : 'og/article.jpg';
+  return { name: real, title, description, summary: e?.summary || '', kind: e?.kind || 'c', kindLabel: KIND[e?.kind] || 'Article', fields: e?.fields || [], inbound: e?.inbound || 0, image, slug, known: !!e };
 }
 export const allArticles = () => [...new Set(load().values())];

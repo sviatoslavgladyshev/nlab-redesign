@@ -143,10 +143,10 @@ scripts/         build-time generators (run by npm scripts)
   cqts-materials.mjs   CQTS talks, slides and videos
   snapshot.mjs         forum snapshot
   seo.mjs              static article/CQTS pages, sitemap, 404 page (after vite build)
-  article-meta.mjs     per-article title/summary/image (shared by seo.mjs, og-articles.mjs and the dev server)
+  article-meta.mjs     per-article title/summary/image (shared by seo.mjs, og-cards.mjs and the dev server)
   db-import.mjs        loads every nLab page into the database
   db-embed.mjs         computes page embeddings (gte-small) for smart search
-  og-articles.mjs      link-preview images for the most-linked articles (needs Chrome; `npm run og`)
+  og-cards.mjs         link-preview images of the sections and the most-linked articles (needs Chrome; `npm run og`; pictures in og/)
 supabase/        schema.sql (accounts, drafts, updates), content.sql (pages + backend functions),
                  rag.sql (embeddings, smart search), sync.sql and publish.sql (the nLab, both ways), functions/ (Edge
                  Functions), email/ (templates)

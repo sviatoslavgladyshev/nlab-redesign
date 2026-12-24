@@ -780,7 +780,7 @@ export class VisualDoc {
   // the line of the page over which a dragged file would land: it goes below
   lineAt(y) {
     let line = null;
-    for (const el of this.root.children) { const r = el.getBoundingClientRect(); if (r.height && !el.classList.contains('v-tail') && y > r.top + r.height / 2) line = el; }
+    for (const el of this.root.children) { const r = el.getBoundingClientRect(); if (r.height && (!el.classList.contains('v-tail') || el.textContent.replace(/\u200b/g, '').trim()) && y > r.top + r.height / 2) line = el; }
     return line;
   }
 

@@ -78,7 +78,7 @@ Interactive pages keep a plain `state` object and a `render()` function: an even
 |---|---|
 | Home page text and sections | `src/pages/home/view.html` |
 | Home page behaviour | `src/pages/home/` |
-| 3D models of the fields | `src/ui/field-art.js` |
+| 3D models of the fields | `src/ui/field-art.js`; `mesh.js` has the points and triangles they are made of |
 | Library | `src/pages/library/` (static parts in `view.html`) |
 | How an article looks | `src/pages/wiki/article.css` |
 | How an article is assembled (contents, references, context) | `src/pages/wiki/render.js`, `article.js` |
@@ -95,7 +95,7 @@ Interactive pages keep a plain `state` object and a `render()` function: an even
 | Reactions and the press-and-hold sheet | `src/ui/hold.js`, used in `forum/index.js` and `library/index.js` |
 | Write page, drafts list | `src/pages/wiki/write.js` |
 | Forum | `src/pages/forum/` |
-| CQTS | `src/pages/cqts/`: people in `people.js`, the quantum computer in `cryostat.js` |
+| CQTS | `src/pages/cqts/`: people in `people.js`, the quantum computer in `cryostat.js`; its parts are made in a worker (`cryostat-mesh.js`, `cryostat-worker.js`), so the page never waits |
 | Profile and settings | `src/pages/wiki/profile.js`, `profile.css` |
 | Top bar links or footer | `index.html` |
 | Moving between pages, the fade | `src/router.js`; the back links in `src/ui/back.js` |

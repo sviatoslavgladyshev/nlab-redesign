@@ -313,6 +313,7 @@ document.addEventListener('click', (e) => {
       b.innerHTML = `<i data-lucide="${dark ? 'sun' : 'moon'}"></i>`;
       b.setAttribute('aria-pressed', String(dark));
     });
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = dark ? '#000000' : '#ffffff'; }); // the browser's own bar
     icons();
   };
   document.addEventListener('click', (e) => {

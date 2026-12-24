@@ -30,40 +30,53 @@ const PAGE_OF = (path) => (/^\/(library|forum|cqts)(\/|$)/.exec(path)?.[1] || (A
 // ---------- SEO: titles, descriptions, link previews, structured data ----------
 export const SITE = 'https://sviatoslavgladyshev.github.io/nlab-redesign/';
 export const PAGES = {
-  'index.html': { path: '', image: 'og/home.png',
+  'index.html': { path: '', image: 'og/home.jpg',
     title: 'nLab — the open wiki for mathematics and physics',
     description: 'Read and write the nLab: 20,000+ pages on mathematics and physics from the higher-structures point of view. Search, browse by field and author, discuss in the forum, and edit with LaTeX.' },
-  'library/index.html': { path: 'library/', image: 'og/library.png',
+  'library/index.html': { path: 'library/', image: 'og/library.jpg',
     title: 'Library — every nLab page by field, kind and author',
     description: 'Browse all 20,000+ pages of the nLab: concepts, theorems, people and references, filtered by field (category theory, homotopy theory, geometry, physics…) and sorted by how often they are cited.' },
-  'forum/index.html': { path: 'forum/', image: 'og/forum.png',
+  'forum/index.html': { path: 'forum/', image: 'og/forum.jpg',
     title: 'Forum — discussion of and around the nLab',
     description: 'Questions about nLab pages, corrections, new results and announcements of every edit, in the nForum community.' },
-  'cqts/index.html': { path: 'cqts/', image: 'og/cqts.png',
+  'cqts/index.html': { path: 'cqts/', image: 'og/cqts.jpg',
     title: 'Center for Quantum and Topological Systems (CQTS) — NYU Abu Dhabi',
-    description: 'CQTS at NYU Abu Dhabi studies fundamental questions of quantum systems with a focus on topological stabilization: topological order, quantum materials, sensing and computing. Research Symposium 2026, Quantum Colloquium and seminars.' },
-  'wiki/index.html': { path: 'wiki/', image: 'og/article.png',
+    description: 'CQTS at NYU Abu Dhabi studies fundamental questions of quantum systems with a focus on topological stabilization: topological order, quantum materials, sensing and computing. People, talks and the calendar of the Quantum Colloquium.' },
+  'wiki/index.html': { path: 'wiki/', image: 'og/article.jpg',
     title: 'nLab', description: 'An article on the nLab, the open wiki for mathematics and physics.' },
 };
+// pages without a folder of their own
+export const TOOLS = {
+  write: { path: 'write', image: 'og/write.jpg', title: 'Write a page — nLab',
+    description: 'Write a page of the nLab as it will look, with formulas, theorems, diagrams, tables and charts, in text or in LaTeX.' },
+  recent: { path: 'recent', image: 'og/recent.jpg', title: 'Recent changes — nLab', description: 'The latest edits to the pages of the nLab, who made them and what they changed.' },
+  all: { path: 'all', image: 'og/all.jpg', title: 'All pages — nLab', description: 'Every page of the nLab from A to Z.' },
+  search: { path: 'search', image: 'og/search.jpg', title: 'Search — nLab', description: 'Search every page of the nLab by title, person and meaning.' },
+};
+const OG_VERSION = 2; // raise it when the look of the link pictures changes: other sites keep a picture until its address changes
 const attr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 export function seoTags({ title, description, url, image, type = 'website', jsonld }) {
+  const picture = `${SITE}${image}?v=${OG_VERSION}`;
   return [
     `<title>${attr(title)}</title>`,
     `<meta name="description" content="${attr(description)}">`,
     `<link rel="canonical" href="${attr(url)}">`,
-    '<meta name="theme-color" content="#1d4f91">',
+    '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">',
+    '<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">',
     `<meta property="og:type" content="${type}">`,
     '<meta property="og:site_name" content="nLab">',
     `<meta property="og:title" content="${attr(title)}">`,
     `<meta property="og:description" content="${attr(description)}">`,
     `<meta property="og:url" content="${attr(url)}">`,
-    `<meta property="og:image" content="${attr(SITE + image)}">`,
+    `<meta property="og:image" content="${attr(picture)}">`,
+    '<meta property="og:image:type" content="image/jpeg">',
+    `<meta property="og:image:alt" content="${attr(title)}">`,
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${attr(title)}">`,
     `<meta name="twitter:description" content="${attr(description)}">`,
-    `<meta name="twitter:image" content="${attr(SITE + image)}">`,
+    `<meta name="twitter:image" content="${attr(picture)}">`,
     jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : '',
   ].filter(Boolean).join('\n');
 }
@@ -100,7 +113,7 @@ const cleanUrls = (base) => ({
       return out.replace('</head>', `${seoTags({ title: `${m.title} — nLab`, description: m.description, url: `${SITE}wiki/${encodeURIComponent(m.name).replace(/%20/g, '+')}/`, image: m.image, type: 'article', jsonld: articleJsonld(m) })}\n</head>`);
     }
     if (key) {
-      const pg = PAGES[key];
+      const pg = TOOLS[(ctx.originalUrl || '').split('?')[0].slice(1)] || PAGES[key];
       out = out.replace(/<title>[\s\S]*?<\/title>\n?/, '').replace(/<meta name="description"[^>]*>\n?/, '');
       out = out.replace('</head>', `${seoTags({ ...pg, url: SITE + pg.path, jsonld: JSONLD[key] })}\n</head>`);
     }

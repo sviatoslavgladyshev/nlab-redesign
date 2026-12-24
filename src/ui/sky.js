@@ -20,7 +20,7 @@ const TONES = {
 };
 
 const headers = new Map(); // header element → options
-let hero = null, options = {}, on = null; // `on`: the view on the stage
+let hero = null, options = {}, on = null, turn = false; // `on`: the view on the stage
 export function sky(header, opts) {
   headers.set(header, opts);
   if (!hero && on?.contains(header)) queueMicrotask(() => { if (!hero && on?.contains(header)) stage(on); }); // it came after the view was shown
@@ -145,7 +145,7 @@ function frame(now = performance.now()) {
   queued = false;
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0);
   last = now; time += dt * 1.6;
-  follow(dt); paintLight(time);
+  follow(dt); if (turn = !turn) paintLight(time); // it moves so slowly that every second frame is enough
   if (box) moveSymbols(dt);
   if (!reduce) queue();
 }
