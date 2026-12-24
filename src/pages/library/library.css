@@ -168,19 +168,30 @@ html[data-mode="dark"] .op-flow a { color: color-mix(in srgb, var(--c), #fff 55%
   .lib-layout { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .lib-side { position: static; max-height: none; margin-inline: -16px; }
   .lib-side nav { max-width: 100%;
-    display: flex; gap: 22px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+    display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 0 16px; }
   #lib-kinds { margin: 0 0 20px -12px; overflow-x: auto; scrollbar-width: none; max-width: calc(100% + 24px); }
   #lib-kinds button { flex: none; }
   .lib-layout .lib-side button { flex: none; width: auto; }
   .lib-side em, .lib-side .lib-subs { display: none; }
 }
-/* phones: the books of a shelf are a row to swipe */
+/* tablets and phones: a board goes from edge to edge, as large as the screen lets it be (shelves.js) */
+@media (max-width: 1119px) {
+  .sh-case { margin-inline: calc(50% - 50vw); }
+  .sh-row, .sh:nth-child(even) .sh-row { position: absolute; left: 0; bottom: 0; margin: 0; transform-origin: 0 100%; }
+  .sh, .sh:nth-child(even) { padding: 40px 0 104px; }
+  .sh header, .sh:nth-child(even) header { justify-content: space-between; margin-bottom: 40px; }
+}
+@media (max-width: 600px) { /* rows to swipe, that fade out where they go on */
+  .lib-side nav { flex-wrap: nowrap; }
+  .lib-side nav, #lib-kinds { overflow-x: auto; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
+  .lib-side nav::after, #lib-kinds::after { content: ""; flex: none; width: 34px; }
+}
 @media (max-width: 760px) {
-  .sh, .sh:nth-child(even) { padding: 36px 0 44px; }
-  .sh header, .sh:nth-child(even) header { justify-content: space-between; margin-bottom: 8px; }
+  .sh, .sh:nth-child(even) { padding: 28px 0 74px; }
+  .sh header, .sh:nth-child(even) header { margin-bottom: 26px; }
+  .sh p { flex: none; }
+  .sh-case + .sh-case { margin-top: 84px; }
   .sh-sign { font-size: 300px; right: -20px; }
-  .sh-case { margin-inline: -28px; padding: 26px 0 64px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-  .sh-row, .sh:nth-child(even) .sh-row { margin: 0; padding: 0 60px 0 34px; }
   .lib-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .lc-ex { min-height: 0; }
 }

@@ -6,13 +6,13 @@
    Two numbers run the whole movement: --draw (0 open, 1 drawn in) and --fold (0 search field, 1 round button).
    Every part takes its place from them in the same frame, so nothing can run ahead, overlap or stick out. The
    contents only slide (by --bar-shift, measured in ui/app.js); the one box that changes size is the empty glass. */
-@property --draw { syntax: '<number>'; inherits: false; initial-value: 0; }
-@property --fold { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --draw { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --fold { syntax: '<number>'; inherits: true; initial-value: 0; }
 /* handed down only to the parts that move, so the rest of the bar is not restyled on every frame */
 html[data-theme] body .nav :is(.wrap, .wrap > *), html[data-theme] body .nav .wrap::before { --draw: inherit; }
 html[data-theme] body .nav :is(.wrap, .nav-search, .nav-search > *), html[data-theme] body .nav .nav-search::before { --fold: inherit; }
 html[data-theme] body .nav {
-  --bar: 54px; --bar-gap: 10px; --bar-shift: 0px;
+  --bar: 54px; --bar-gap: 10px; --bar-shift: 0px; --field: 230px; /* the open search field */
   --move: .5s cubic-bezier(.32, .72, 0, 1);
   box-sizing: border-box; height: calc(var(--bar) + 2 * var(--bar-gap)); padding: var(--bar-gap) 16px;
   background: none !important; border: 0; box-shadow: none; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
@@ -32,6 +32,7 @@ html[data-theme] body .nav .wrap::before {
   box-shadow: 0 8px 28px rgba(20, 28, 40, .08); transition: opacity .25s;
 }
 html[data-theme] body .nav.scrolled .wrap::before { opacity: 1; }
+@media (hover: none) { html[data-theme] body .nav .wrap::before { background: color-mix(in srgb, var(--surface) 84%, transparent); } }
 
 /* ---------- content ---------- */
 /* icons and the account button are filled in by script; their places are kept, so the bar does not shift */
@@ -51,14 +52,14 @@ html[data-theme] body .nav .nav-write :is(svg, i) { flex: none; width: 15px !imp
 @media (prefers-reduced-motion: reduce) { html[data-theme] body .nav .nav-write :is(svg, *) { animation: none !important; } }
 html[data-theme] body .nav .nav-mode { display: none; } /* light/dark is in the menu; this button still does the switching */
 html[data-theme] body .nav .nav-account { order: 1; }
-html[data-theme] body .nav :is(.nav-write, .nav-burger) { order: 2; }
+html[data-theme] body .nav .nav-write { order: 2; }
 html[data-theme] body .nav .acct-menu .av { --s: 38px; box-sizing: border-box; }
 html[data-theme] body .nav .acct-menu .is-guest { background: none; color: var(--ink-2); transition: background-color .2s; }
 html[data-theme] body .nav .acct-menu:is([open], :hover) .is-guest { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
 html[data-theme] body .nav .acct-pop { top: calc(100% + 14px); width: 216px; border-radius: 18px; }
 html[data-theme] body .nav .acct-pop hr { margin: 6px 12px; border: 0; border-top: 1px solid var(--rule); }
 
-@media (min-width: 861px) {
+@media (min-width: 721px) {
   html[data-theme] body .nav .nav-links { gap: 2px; margin: 0 auto 0 18px; }
   html[data-theme] body .nav .nav-links a { height: 38px; gap: 7px; padding: 0 13px; border-radius: 999px; font: 500 14.5px var(--ui); color: var(--ink-2); background: none; box-shadow: none; }
   html[data-theme] body .nav .nav-links a:hover { color: var(--ink); background: none; }
@@ -69,16 +70,16 @@ html[data-theme] body .nav .acct-pop hr { margin: 6px 12px; border: 0; border-to
   /* the search field; the input fills it, so a click anywhere on it (or /) starts typing. Folding moves its left
      edge, icon and text to the right until a round button is left */
   html[data-theme] body .nav .nav-search {
-    position: relative; isolation: isolate; box-sizing: border-box; flex: none; width: 230px; min-width: 0; max-width: none; height: 38px; margin: 0; padding: 0 11px;
+    position: relative; isolation: isolate; box-sizing: border-box; flex: none; width: var(--field); min-width: 0; max-width: none; height: 38px; margin: 0; padding: 0 11px;
     border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 14px; transition: opacity .25s, visibility .25s;
     pointer-events: none; /* the folded-away part must not cover the links */
   }
   html[data-theme] body .nav .nav-search :is(input, .suggest) { pointer-events: auto; }
-  html[data-theme] body .nav .nav-search::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 calc(var(--fold) * 192px); border-radius: 999px; background: color-mix(in srgb, var(--ink) calc(6% * (1 - var(--fold))), transparent); transition: box-shadow .2s; }
+  html[data-theme] body .nav .nav-search::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 calc(var(--fold) * (var(--field) - 38px)); border-radius: 999px; background: color-mix(in srgb, var(--ink) calc(6% * (1 - var(--fold))), transparent); transition: box-shadow .2s; }
   html[data-theme] body .nav .nav-search:hover::before { background: color-mix(in srgb, var(--ink) 6%, transparent); }
   html[data-theme] body .nav .nav-search:focus-within::before { box-shadow: inset 0 0 0 1.5px var(--primary); }
-  html[data-theme] body .nav .nav-search > svg { flex: none; width: 16px; height: 16px; color: var(--ink-2); transform: translateX(calc(var(--fold) * 192px)); transition: none; }
-  html[data-theme] body .nav .nav-search input { position: absolute; inset: 0 0 0 calc(var(--fold) * 192px); box-sizing: border-box; width: auto; height: 100%; padding: 0 0 0 36px; overflow: hidden; cursor: pointer; }
+  html[data-theme] body .nav .nav-search > svg { flex: none; width: 16px; height: 16px; color: var(--ink-2); transform: translateX(calc(var(--fold) * (var(--field) - 38px))); transition: none; }
+  html[data-theme] body .nav .nav-search input { position: absolute; inset: 0 0 0 calc(var(--fold) * (var(--field) - 38px)); box-sizing: border-box; width: auto; height: 100%; padding: 0 0 0 36px; overflow: hidden; cursor: pointer; }
   html[data-theme] body .nav .nav-search input::placeholder { color: var(--muted); }
   html[data-theme] body .nav .nav-search:focus-within input { cursor: text; }
 
@@ -91,11 +92,27 @@ html[data-theme] body .nav .acct-pop hr { margin: 6px 12px; border: 0; border-to
   html[data-theme] body.home .nav:not(:has(.nav-search:focus-within)) { --fold: 1; }
   html[data-theme] body.home .nav:not(.scrolled) .nav-search { opacity: 0; visibility: hidden; }
 }
-@media (max-width: 860px) {
+@media (min-width: 721px) and (max-width: 900px) { html[data-theme] body .nav { --field: 150px; } html[data-theme] body .nav .nav-links { margin-left: 8px; } }
+html[data-theme] body .nav .ap-nav, html[data-theme] body .nav .is-lines { display: none; }
+/* phones: logo, search, menu, Write. The search button opens over the whole bar; the menu holds the sections too */
+@media (max-width: 720px) {
   html[data-theme] body .nav { --bar: 50px; --bar-gap: 8px; padding-inline: 10px; }
-  html[data-theme] body .nav .wrap { padding: 0 6px 0 16px; }
-  html[data-theme] body .nav .nav-write { margin-left: auto; }
-  html[data-theme] body .nav:not(:has(.nav-burger)) .nav-write { margin-right: 48px; } /* the menu button is on its way */
+  html[data-theme] body .nav .wrap { padding: 0 6px 0 16px; gap: 4px; }
+  html[data-theme] body .nav .nav-write { margin-left: 4px; }
   html[data-theme] body .nav .nav-write span { display: inline; }
+  html[data-theme] body:not(#_) .nav .nav-search { position: relative; display: flex; box-sizing: border-box; flex: none; align-items: center; width: 40px; min-width: 0; max-width: none; height: 40px; margin: 0 0 0 auto; padding: 0 11px; border: 0; border-radius: 999px; background: none; box-shadow: none; }
+  html[data-theme] body:not(#_) .nav .nav-search > svg { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
+  html[data-theme] body:not(#_) .nav .nav-search input { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; padding: 0; opacity: 0; font-size: 16px; }
+  html[data-theme] body:not(#_) .nav .nav-search:focus-within { position: absolute; z-index: 3; inset: 0; width: auto; height: auto; padding: 0 18px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--primary); }
+  html[data-theme] body:not(#_) .nav .nav-search:focus-within input { padding: 0 18px 0 46px; opacity: 1; }
+  html[data-theme] body:not(#_) .nav .nav-search .suggest { left: 0; right: 0; width: auto; top: calc(100% + 8px); }
+  html[data-theme] body .nav .acct-menu { position: static; }
+  html[data-theme] body .nav .is-guest svg:not(.is-lines) { display: none; }
+  html[data-theme] body .nav .is-lines { display: block; }
+  html[data-theme] body .nav .acct-pop:not(#_) { left: 0; right: 0; width: auto; max-width: 440px; margin-left: auto; top: calc(100% + 8px); }
+  html[data-theme] body .nav .ap-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 8px; }
+  html[data-theme] body .nav .acct-pop:not(#_) .ap-nav a { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 14px; border-radius: 20px; background: var(--fill); font: 550 17px var(--ui); letter-spacing: -.025em; color: var(--ink); }
+  html[data-theme] body .nav .acct-pop:not(#_) .ap-nav a[aria-current] { background: var(--ink); color: var(--paper); }
+  html[data-theme] body .nav .acct-pop:not(#_) .ap-nav a > :is(svg, i, .nav-cqts) { display: block; flex: none; width: 20px; height: 20px; color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-theme] body .nav, html[data-theme] body .nav * { --move: 0s; } }

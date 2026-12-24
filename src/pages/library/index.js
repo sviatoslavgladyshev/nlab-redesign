@@ -65,7 +65,7 @@ export function init(view) {
     $('#lib-shelves').hidden = !shelved; $('#lib-list').hidden = shelved;
     $('#lib-sub').textContent = shelved ? 'Take a book from a shelf to see its pages, or hold it to mark it' : 'Every page of the nLab, by field and subject';
     $$('#lib-view [data-view]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.view === 'playful') === playful())));
-    if (shelved) books ||= shelves(LIB, $('#lib-shelves'), (id, el) => { state.sub = id; writeUrl(true); start(id, el); });
+    if (shelved) books ||= shelves(LIB, $('#lib-shelves'), (id, el) => { state.sub = id; writeUrl(true); start(id, el); }, () => queueMicrotask(signs));
     else list();
     if (shelved) signs();
     writeUrl(); refresh();

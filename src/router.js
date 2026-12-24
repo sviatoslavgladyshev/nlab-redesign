@@ -91,7 +91,7 @@ function frame(name, path) { // what the bar and the page itself show for this a
   document.body.className = VIEWS[name].body;
   document.title = VIEWS[name].title;
   document.querySelector('#foot-source').textContent = VIEWS[name].source || NLAB;
-  document.querySelectorAll('.nav-links a, .ns-links a').forEach((a) => {
+  document.querySelectorAll('.nav-links a, .ap-nav a').forEach((a) => {
     if (a.getAttribute('href').replace(/\/$/, '') === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
 }

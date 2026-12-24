@@ -152,10 +152,12 @@ function render() {
   const last = read.length ? `<p class="ap-head">Read last</p>${read.map((p) => `<a class="ap-page" href="${esc(pageUrl(p))}">${icon('clock')}<span>${esc(displayTitle(p))}</span></a>`).join('')}` : '';
   const mode = `<div class="ap-mode" role="group" aria-label="Appearance"><button type="button" ${dark ? 'data-mode-switch' : ''} aria-pressed="${!dark}">${icon('sun')}Light</button><button type="button" ${dark ? '' : 'data-mode-switch'} aria-pressed="${dark}">${icon('moon')}Dark</button></div>`;
   const open = !!slot.querySelector('.acct-menu[open]');
+  const places = [...document.querySelectorAll('.nav-links a')].map((a) => a.outerHTML).join(''); // on a phone the sections are in here
   slot.innerHTML = `<details class="acct-menu"${open ? ' open' : ''}>
       ${who ? `<summary aria-label="Your account" title="Your account"><span class="av" style="--s:34px">${esc(initials(who.name))}</span></summary>`
-    : `<summary aria-label="Menu: sign in, drafts, appearance" title="Menu"><span class="av is-guest"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span></summary>`}
+    : `<summary aria-label="Menu: sign in, drafts, appearance" title="Menu"><span class="av is-guest"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><svg class="is-lines" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></span></summary>`}
       <div class="acct-pop">
+        <nav class="ap-nav" aria-label="Sections">${places}</nav>
         ${who ? `<div class="ap-who">${face(who.name)}<p><b>${esc(who.name)}</b><span>${esc(who.email)}</span></p></div>`
     : `<div class="ap-guest"><b>Your nLab</b><p>Sign in to keep drafts on every device and publish under your name.</p><div><button type="button" class="ap-in" data-acct="in">Sign in</button><button type="button" class="ap-up" data-acct="up">Create account</button></div></div>`}
         ${site ? row('profile/', 'user', 'Profile', 'Your name and your pages') : ''}
@@ -173,6 +175,7 @@ function render() {
 const closeMenu = () => document.querySelector('.acct-menu[open]')?.removeAttribute('open');
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-mode-switch]')) document.querySelector('.nav-mode')?.click(); // light/dark itself lives in ui/app.js
+  if (e.pointerType === 'touch' && !e.target.closest('.nav') && document.querySelector('.acct-menu[open]')) e.preventDefault(); // a tap beside the menu only closes it
   if (!e.target.closest('.acct-menu') || e.target.closest('.acct-pop a, .acct-pop button:not(.ap-mode button)')) closeMenu();
 });
 document.addEventListener('keydown', (e) => {

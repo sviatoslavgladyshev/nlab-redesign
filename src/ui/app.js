@@ -81,7 +81,7 @@ onScroll();
 
 /* How far the top bar draws in when scrolled: each side moves by --bar-shift (styles/nav-pill.css) */
 const BAR_SMALL = 640, bar = nav?.querySelector('.wrap');
-if (bar) new ResizeObserver(() => nav.style.setProperty('--bar-shift', `${innerWidth > 860 ? Math.max(0, bar.offsetWidth - BAR_SMALL) / 2 : 0}px`)).observe(bar);
+if (bar) new ResizeObserver(() => nav.style.setProperty('--bar-shift', `${innerWidth > 720 ? Math.max(0, bar.offsetWidth - BAR_SMALL) / 2 : 0}px`)).observe(bar);
 
 /* ---------- Search (any search form on the page) ---------- */
 attachSuggest(document.querySelector('.nav-search'), { start: START }); // the home page sets up its own large field
@@ -300,10 +300,27 @@ document.addEventListener('click', (e) => {
   const id = decodeURIComponent(a.getAttribute('href').slice(1));
   e.preventDefault();
   const t = id ? document.getElementById(id) : null;
-  if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); else if (!id) scrollTo({ top: 0, behavior: 'smooth' });
+  if (t) glide(t); else if (!id) scrollTo({ top: 0, behavior: 'smooth' });
   history.pushState(null, '', `${location.pathname}${location.search}${id ? `#${encodeURIComponent(id)}` : ''}`);
   dispatchEvent(new HashChangeEvent('hashchange'));
 });
+
+// Goes to a place on the page. Pictures and diagrams that arrive on the way move it, so it is followed until it stands
+// still, unless the reader scrolls.
+function glide(t) {
+  const until = performance.now() + 4000, stop = new AbortController(), goal = () => t.getBoundingClientRect().top - (parseFloat(getComputedStyle(t).scrollMarginTop) || 0);
+  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown', 'popstate']) addEventListener(type, () => stop.abort(), { signal: stop.signal, passive: true });
+  t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  let y = -1, still = 0;
+  const look = () => {
+    if (stop.signal.aborted || !t.isConnected) return;
+    still = scrollY === y ? still + 1 : 0; y = scrollY;
+    const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    if (still > 6 && Math.abs(goal()) > 3 && !(end && goal() > 0)) { still = 0; scrollBy({ top: goal(), behavior: Math.abs(goal()) > 200 ? 'smooth' : 'instant' }); }
+    if (performance.now() < until) requestAnimationFrame(look); else stop.abort();
+  };
+  requestAnimationFrame(look);
+}
 
 /* Light / dark mode (the initial mode is set before paint by a tiny script in each page's <head>) */
 {
@@ -340,48 +357,3 @@ document.addEventListener('click', (e) => {
   sync();
 }
 
-/* ---------- Phones and small tablets: a menu button opens a panel with everything in the top bar ---------- */
-{
-  const wrap = document.querySelector('.nav .wrap');
-  if (wrap) {
-    const burger = document.createElement('button');
-    burger.type = 'button';
-    burger.className = 'nav-burger';
-    burger.setAttribute('aria-label', 'Menu');
-    burger.setAttribute('aria-expanded', 'false');
-    burger.innerHTML = '<i data-lucide="menu"></i>';
-    wrap.append(burger);
-    const sheet = document.createElement('div');
-    sheet.className = 'nav-sheet';
-    sheet.hidden = true;
-    const links = [...document.querySelectorAll('.nav-links a')].map((a) => a.outerHTML).join('');
-    sheet.innerHTML = `<div class="ns-panel" role="dialog" aria-label="Menu">
-        <div class="ns-head"><span>Menu</span><button type="button" class="ns-close" aria-label="Close menu"><i data-lucide="x"></i></button></div>
-        <form class="ns-search" role="search"><i data-lucide="search"></i><input type="search" placeholder="Search 20,000 pages" aria-label="Search the nLab"></form>
-        <nav class="ns-links">${links}</nav>
-        <div class="ns-actions">
-          <a class="tbtn primary" href="write"><i data-lucide="pen-line"></i><span>Write an article</span></a>
-          <button type="button" class="tbtn" data-acct="in"><i data-lucide="log-in"></i><span>Sign in</span></button>
-          <button type="button" class="tbtn" data-acct="up"><i data-lucide="users"></i><span>Create account</span></button>
-          <button type="button" class="tbtn nav-mode-text"><i data-lucide="moon"></i><span>Light / dark</span></button>
-        </div>
-      </div>`;
-    document.body.append(sheet);
-    const form = sheet.querySelector('form');
-    attachSuggest(form);
-    form.addEventListener('submit', (e) => { e.preventDefault(); const q = form.querySelector('input').value.trim(); if (q) go(`search?q=${encodeURIComponent(q)}`); });
-    const open = (on) => {
-      sheet.hidden = !on;
-      burger.setAttribute('aria-expanded', String(on));
-      document.body.classList.toggle('sheet-open', on);
-      if (on) setTimeout(() => sheet.classList.add('in')); else sheet.classList.remove('in');
-    };
-    burger.addEventListener('click', () => open(true));
-    sheet.addEventListener('click', (e) => {
-      if (e.target === sheet || e.target.closest('.ns-close') || e.target.closest('a, [data-acct]')) open(false);
-      if (e.target.closest('.nav-mode-text')) document.querySelector('.nav-mode')?.click();
-    });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) open(false); });
-    icons();
-  }
-}

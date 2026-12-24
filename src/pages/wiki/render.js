@@ -92,7 +92,7 @@ export function buildToc(body) {
   spy?.disconnect();
   const heads = [...body.querySelectorAll('h2[id], h3[id]')];
   const toc = $('#a-toc');
-  toc.innerHTML = '';
+  toc.innerHTML = ''; $('#toc-top').hidden = true;
   const hasCtx = !$('#ctx-tab').hidden;
   $('#a-side').hidden = !heads.length && !hasCtx;
   document.body.classList.toggle('has-side', heads.length > 0 || hasCtx);
@@ -105,6 +105,10 @@ export function buildToc(body) {
     if (lvl === '2') { s2 += 1; s3 = 0; } else s3 += 1;
     return `<a href="#${esc(h.id)}" class="lvl-${lvl}" data-s="${s2}"><span class="no">${lvl === '2' ? s2 : `${s2}.${s3}`}</span>${headHtml(h)}</a>`;
   }).join('');
+  // where there is no room beside the text, its sections are also listed before it; the button leads to all of them
+  const main = heads.filter((h) => h.tagName === 'H2');
+  $('#toc-top').innerHTML = `<h2>Contents</h2>${main.map((h) => `<a href="#${esc(h.id)}">${headHtml(h)}</a>`).join('')}`;
+  $('#toc-top').hidden = main.length < 2;
   // a long list opens only at the section being read
   const open = (n) => { if (heads.length > 14) toc.querySelectorAll('.lvl-3').forEach((a) => a.classList.toggle('is-shut', a.dataset.s !== n)); };
   open('1');
@@ -126,7 +130,7 @@ export function buildToc(body) {
   }, { rootMargin: '-80px 0px -70% 0px' });
   heads.forEach((h) => spy.observe(h));
 }
-// Phones: the contents become a floating button with a bottom sheet
+// Phones and upright tablets: the contents become a floating button with a bottom sheet
 const tocFab = Object.assign(document.createElement('button'), { type: 'button', className: 'toc-fab', innerHTML: '<i data-lucide="list-tree"></i><span>Contents</span>' });
 tocFab.setAttribute('aria-expanded', 'false');
 const toggleToc = (on) => { $('#a-side').classList.toggle('open', on); tocFab.setAttribute('aria-expanded', String(on)); document.body.classList.toggle('sheet-open', on && innerWidth <= 960); };
@@ -139,6 +143,7 @@ export function bindSide(root) { // once, when the wiki is first shown
   root.append(tocFab);
   tocFab.addEventListener('click', () => toggleToc(!$('#a-side').classList.contains('open')));
   $('#a-side').addEventListener('click', (e) => { if (e.target.closest('a') || e.target === $('#a-side')) toggleToc(false); });
+  document.addEventListener('click', (e) => { if (root.isConnected && $('#a-side').classList.contains('open') && !e.target.closest('#a-side, .toc-fab')) { e.preventDefault(); toggleToc(false); } }); // a tap beside it
   $$('.side-tabs button').forEach((b) => b.addEventListener('click', () => activateTab(b.dataset.tab)));
 }
 
