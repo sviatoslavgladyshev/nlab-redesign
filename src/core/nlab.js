@@ -230,7 +230,7 @@ const PARTICLES = new Set('ibn bin bint ben bar al el de da di del della dei der
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 export function displayTitle(name, person = false) {
   let k = -1;
-  return String(name).split(/(\s+)/).map((w) => {
+  return String(name).replace(/ ---? /g, ' – ').split(/(\s+)/).map((w) => {
     if (!w || /^\s+$/.test(w)) return w;
     k += 1;
     if (/[A-Z]/.test(w) || !/^[a-z]/.test(w)) return w;

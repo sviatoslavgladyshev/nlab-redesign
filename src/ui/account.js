@@ -11,19 +11,15 @@ import { esc, FORUM } from '../core/nlab.js';
 import { icons, busy } from './app.js';
 
 const initials = (n) => n.split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-const hue = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 const changed = () => dispatchEvent(new CustomEvent('account-change'));
 
 function makeDialog(html, onReady) {
   const d = document.createElement('dialog');
   d.className = 'modal acct-dlg';
-  d.innerHTML = html;
+  d.innerHTML = `<button type="button" class="acct-x" data-close aria-label="Close"><i data-lucide="x"></i></button>${html}`;
   document.body.append(d);
   const tab = (t) => {
-    d.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
     d.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== t; });
-    const tabs = d.querySelector('.acct-tabs');
-    if (tabs) tabs.hidden = !['in', 'up'].includes(t); // only the sign-in / create-account panes have tabs
     d.querySelector(`[data-pane="${t}"] input`)?.focus();
   };
   d.addEventListener('click', (e) => {
@@ -32,6 +28,7 @@ function makeDialog(html, onReady) {
   });
   d.tab = tab;
   onReady(d);
+  icons();
   return d;
 }
 // run a form submit with a busy button and an error line
@@ -46,44 +43,37 @@ const submitting = (form, fn) => form.addEventListener('submit', async (e) => {
 /* ---------- site account (database) ---------- */
 let siteDlg;
 const siteDialog = () => (siteDlg ??= makeDialog(`
-  <div class="acct-tabs" role="tablist">
-    <button type="button" role="tab" data-tab="in" aria-selected="true">Sign in</button>
-    <button type="button" role="tab" data-tab="up" aria-selected="false">Create account</button>
-  </div>
   <form class="acct-pane" data-pane="in">
-    <h2>Welcome back</h2>
-    <p>Sign in to keep your drafts on every device.</p>
+    <h2>Sign in</h2>
+    <p>Your drafts and pages, on every device.</p>
     <label>Email<input name="email" type="email" autocomplete="username" required></label>
     <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
     <p class="si-err" role="alert"></p>
-    <div class="modal-actions"><button class="tbtn" type="button" data-tab="reset">Forgot password?</button><button class="tbtn primary" type="submit">Sign in</button></div>
+    <button class="tbtn primary" type="submit">Sign in</button>
+    <p class="acct-else"><button type="button" data-tab="up">Create an account</button><button type="button" data-tab="reset">Forgot password?</button></p>
   </form>
   <form class="acct-pane" data-pane="up" hidden>
-    <h2>Join the nLab community</h2>
-    <ul class="acct-perks">
-      <li><b>Write and edit</b> articles, with drafts saved to your account</li>
-      <li><b>Pick up where you left off</b> on any device</li>
-      <li><b>Get credit</b>: your name appears on your contributions</li>
-    </ul>
+    <h2>Create an account</h2>
+    <p>Your name appears on the pages you write.</p>
     <label>Name<input name="name" type="text" autocomplete="name" required maxlength="80"></label>
     <label>Email<input name="email" type="email" autocomplete="email" required></label>
     <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
     <p class="si-err" role="alert"></p>
-    <div class="modal-actions"><button class="tbtn" type="button" data-close>Cancel</button><button class="tbtn primary" type="submit">Create account</button></div>
-    <p class="acct-fine">To post in the forum, connect your nForum account on the Forum page.</p>
+    <button class="tbtn primary" type="submit">Create account</button>
+    <p class="acct-else"><button type="button" data-tab="in">I have an account</button></p>
   </form>
   <form class="acct-pane" data-pane="reset" hidden>
     <h2>Reset your password</h2>
     <p>We’ll email you a link to choose a new password.</p>
     <label>Email<input name="email" type="email" autocomplete="email" required></label>
     <p class="si-err" role="alert"></p>
-    <div class="modal-actions"><button class="tbtn" type="button" data-tab="in">Back</button><button class="tbtn primary" type="submit">Send link</button></div>
+    <button class="tbtn primary" type="submit">Send link</button>
+    <p class="acct-else"><button type="button" data-tab="in">Back to sign in</button></p>
   </form>
   <form class="acct-pane acct-done" data-pane="sent" method="dialog" hidden>
-    <span class="acct-done-ic"><i data-lucide="mail-check"></i></span>
     <h2>Check your email</h2>
     <p class="acct-sent"></p>
-    <div class="modal-actions"><button class="tbtn primary" type="submit">Got it</button></div>
+    <button class="tbtn primary" type="submit">Got it</button>
   </form>`, (d) => {
   const sent = (msg) => { d.querySelector('.acct-sent').textContent = msg; d.tab('sent'); icons(); };
   submitting(d.querySelector('[data-pane="in"]'), async (f) => {
@@ -108,25 +98,22 @@ const siteDialog = () => (siteDlg ??= makeDialog(`
 /* ---------- nForum account ---------- */
 let forumDlg;
 const forumDialog = () => (forumDlg ??= makeDialog(`
-  <div class="acct-tabs" role="tablist">
-    <button type="button" role="tab" data-tab="in" aria-selected="true">Connect nForum</button>
-    <button type="button" role="tab" data-tab="up" aria-selected="false">New to the nForum</button>
-  </div>
   <form class="acct-pane" data-pane="in">
-    <h2>Connect your nForum account</h2>
-    <p>Sign in with your nLab community (nForum) account to post in the forum.</p>
+    <h2>Sign in to the nForum</h2>
+    <p>The forum has its own accounts. Your password goes only to nforum.ncatlab.org and is not stored.</p>
     <label>Email<input name="email" type="email" autocomplete="username" required></label>
     <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
     <p class="si-err" role="alert"></p>
-    <div class="modal-actions"><button class="tbtn" type="button" data-close>Cancel</button><button class="tbtn primary" type="submit">Connect</button></div>
-    <p class="acct-fine">Your password goes only to nforum.ncatlab.org and is not stored.</p>
+    <button class="tbtn primary" type="submit">Sign in</button>
+    <p class="acct-else"><button type="button" data-tab="up">New to the nForum?</button></p>
   </form>
   <form class="acct-pane" data-pane="up" hidden>
     <h2>Join the nForum</h2>
+    <p>Its own page opens to confirm your email address. Then sign in here.</p>
     <label>Email<input name="email" type="email" autocomplete="email" required></label>
     <p class="si-err" role="alert"></p>
-    <p class="acct-fine">We’ll take you to the nForum’s sign-up to confirm your email address. Afterwards, connect it here.</p>
-    <div class="modal-actions"><button class="tbtn" type="button" data-close>Cancel</button><button class="tbtn primary" type="submit">Continue</button></div>
+    <button class="tbtn primary" type="submit">Continue</button>
+    <p class="acct-else"><button type="button" data-tab="in">I have an account</button></p>
   </form>`, (d) => {
   submitting(d.querySelector('[data-pane="in"]'), async (f) => {
     try { await forumSignIn(f.email.value.trim(), f.password.value); } catch (ex) {
@@ -154,26 +141,47 @@ function render() {
   if (!slot) return;
   const site = dbEnabled ? currentUser() : null;
   const who = site ? { name: cachedProfile(site)?.display_name || displayName(site), email: site.email } : !dbEnabled ? forumAuth.get() : null;
+  const dark = document.documentElement.dataset.mode === 'dark';
+  const mode = `<button type="button" data-mode-switch>${dark ? 'Light' : 'Dark'} mode</button>`;
   if (!who) {
-    slot.innerHTML = `<button type="button" class="nav-signin" data-acct="in">Sign in</button>
-      <button type="button" class="nav-join" data-acct="up">Create account</button>`;
+    slot.innerHTML = `<details class="acct-menu">
+      <summary aria-label="Menu: sign in, appearance" title="Menu"><span class="av is-guest"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span></summary>
+      <div class="acct-pop">
+        <button type="button" data-acct="in">Sign in</button>
+        <button type="button" data-acct="up">Create account</button>
+        <hr>
+        <a href="write#drafts">Drafts</a>
+        ${mode}
+      </div>
+    </details>`;
     return;
   }
   const n = drafts.list().length;
   slot.innerHTML = `<details class="acct-menu">
-      <summary aria-label="Account"><span class="av" style="--h:${hue(who.name)};--s:34px">${esc(initials(who.name))}</span></summary>
+      <summary aria-label="Account"><span class="av" style="--s:34px">${esc(initials(who.name))}</span></summary>
       <div class="acct-pop">
         <p class="acct-who"><b>${esc(who.name)}</b><span>${esc(who.email)}</span></p>
-        ${site ? '<a href="profile/">My profile</a><a href="profile/settings/">Profile settings</a>' : ''}
-        <a href="write">Write a page</a>
+        ${site ? '<a href="profile/">Profile</a>' : ''}
         <a href="write#drafts">Drafts &amp; publications${n ? ` <em>${n}</em>` : ''}</a>
         <a href="suggestions/">Suggestions</a>
-        <a href="forum/">Forum</a>
+        <hr>
+        ${mode}
         <button type="button" data-acct="out">Sign out</button>
       </div>
     </details>`;
 }
 
+// the menu closes when something in it is chosen, on a click elsewhere, and on Esc
+const closeMenu = () => document.querySelector('.acct-menu[open]')?.removeAttribute('open');
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-mode-switch]')) document.querySelector('.nav-mode')?.click(); // light/dark itself lives in ui/app.js
+  if (!e.target.closest('.acct-menu') || e.target.closest('.acct-pop a, .acct-pop button')) closeMenu();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !document.querySelector('.acct-menu[open]')) return;
+  closeMenu(); document.querySelector('.acct-menu summary')?.focus();
+});
+addEventListener('modechange', render);
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-acct]');
   if (!b) return;

@@ -1,6 +1,6 @@
 // Home hero: a slowly turning 3D constellation of the nLab's most-linked concepts.
-// Nodes are coloured by field, joined to their nearest neighbours, react to the pointer and
-// open their page on click. Scrolling zooms the constellation in while the hero text lifts away.
+// Pages are beads coloured by field, joined by curved links along which small lights travel; the
+// best-known ones in view are pills with their name. They react to the pointer and open on click. Scrolling zooms the constellation in while the hero text lifts away.
 import { pageUrl, displayTitle } from '../../core/nlab.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -77,7 +77,14 @@ export async function heroField(hero) {
   });
   // the cloud stays a sphere in space (so the side nearest the reader is always the middle of the
   // screen); it is widened only when projected, to fill the hero
-  const SX = 1.5, SY = 0.9;
+  let SX = 1.5, SY = 0.9; // set in resize(): wide on a desktop, tall on a phone
+  // drawing all links makes a grey tangle: each page shows the three to its nearest linked pages
+  // (all of a page's links appear when it is pointed at)
+  const far = (i, j) => Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y, nodes[i].z - nodes[j].z);
+  const seen = new Set();
+  nodes.forEach((n, i) => { n.chip = 0; [...nbrs[i]].sort((a, b) => far(i, a) - far(i, b)).slice(0, 3).forEach((j) => seen.add(i < j ? `${i},${j}` : `${j},${i}`)); });
+  const threads = [...seen].map((k) => k.split(',').map(Number));
+  const pulses = Array.from({ length: 9 }, (_, i) => ({ t: -i * 0.4, v: 0.35, e: threads[(i * 17) % threads.length] }));
 
   let W = 0, H = 0, rot = 0.3, tilt = -0.15, hover = -1, running = true, zoom = 1, intro = reduce ? 1 : 0;
   // hover is eased too: `focus` is the page being looked at, `mix` how far the rest has faded for it
@@ -88,9 +95,10 @@ export async function heroField(hero) {
     const dark = document.documentElement.dataset.mode === 'dark';
     pal = {
       dark,
-      field: dark ? ['#8ab4f8', '#81c995', '#f28b82', '#fdd663', '#c58af9', '#78d9ec'] : ['#1d4f91', '#2a7a3b', '#a8253b', '#b7791f', '#6b3fa0', '#1f7a8c'],
+      field: dark ? ['#8ab4f8', '#81c995', '#f28b82', '#fdd663', '#c58af9', '#78d9ec'] : ['#2563eb', '#0d9f8c', '#e2557b', '#e59a2f', '#7c5cfc', '#2f9fd8'],
       ink: dark ? '232,234,237' : '27,29,33',
-      halo: dark ? '15,18,24' : '255,255,255',
+      chip: dark ? '#17191e' : '#ffffff',
+      shadow: dark ? '0,0,0' : '38,56,120',
     };
   };
   readPalette();
@@ -100,6 +108,7 @@ export async function heroField(hero) {
   const resize = () => {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     W = hero.clientWidth; H = hero.clientHeight;
+    [SX, SY] = W < H ? [1.15, 0.62 * (H / W)] : [1.5, 0.9];
     canvas.width = W * dpr; canvas.height = H * dpr;
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -116,8 +125,8 @@ export async function heroField(hero) {
 
   // keep labels away from the centred text block
   const textBox = () => {
-    const r = hero.querySelector('.hero-center')?.getBoundingClientRect(), h = hero.getBoundingClientRect();
-    return r ? { l: r.left - h.left - 20, r: r.right - h.left + 20, t: r.top - h.top - 10, b: r.bottom - h.top + 10 } : null;
+    const t = hero.querySelector('.title')?.getBoundingClientRect(), s = hero.querySelector('.big-search')?.getBoundingClientRect(), h = hero.getBoundingClientRect();
+    return t && s ? { l: Math.min(t.left, s.left) - h.left - 12, r: Math.max(t.right, s.right) - h.left + 12, t: t.top - h.top - 14, b: s.bottom - h.top + 26 } : null;
   };
 
   function frame(now = performance.now()) {
@@ -142,74 +151,87 @@ export async function heroField(hero) {
     ctx.clearRect(0, 0, W, H);
     const box = textBox();
     const navH = document.body.classList.contains('home') ? (document.querySelector('.nav')?.offsetHeight || 64) : 0;
-    const inBox = (x, y) => box && x > box.l && x < box.r && y > box.t && y < box.b;
 
     // which page is under the pointer (a little hysteresis, so the focus doesn't flicker between neighbours)
     const order = [...nodes.keys()].sort((a, b) => nodes[b].d - nodes[a].d);
     hover = -1;
     if (ptr.px >= 0) {
       let best = 16;
-      for (const q of order) { const n = nodes[q], dd = Math.hypot(n.sx - ptr.px, n.sy - ptr.py) - (q === focus ? 6 : 0); if (dd < best && n.depth > 0.35) { best = dd; hover = q; } }
+      for (const q of order) { const n = nodes[q], on = n.chip > 0.5 && n.box && Math.abs(ptr.px - n.sx) < n.box.w / 2 && Math.abs(ptr.py - n.sy) < n.box.h / 2, dd = on ? -10 : Math.hypot(n.sx - ptr.px, n.sy - ptr.py) - (q === focus ? 6 : 0); if (dd < best && n.depth > 0.35) { best = dd; hover = q; } }
     }
     if (hover >= 0) focus = hover;
     mix += ((hover >= 0 ? 1 : 0) - mix) * (1 - Math.exp(-dt * 6)); // ~0.4 s in and out
     if (mix < 0.01 && hover < 0) focus = -1;
     const related = (q) => focus >= 0 && (q === focus || nbrs[focus].has(q));
 
-    // links: the focused page's links take its colour; all others fade back rather than vanish
-    for (const [i, j] of edges) {
+    // how visible things are near the headline: 0 behind it, easing to 1 a little way outside
+    const clear = (x, y) => {
+      if (!box) return 1;
+      const t = Math.min(1, Math.hypot(Math.max(box.l - x, 0, x - box.r), Math.max(box.t - y, 0, y - box.b)) / 90);
+      return 0.1 + 0.9 * t * t * (3 - 2 * t);
+    };
+    for (const n of nodes) n.vis = clear(n.sx, n.sy) * ease;
+
+    // links: thin arcs that bow outwards and run from one field's colour to the other's
+    const arc = (a, b) => { const mx = (a.sx + b.sx) / 2, my = (a.sy + b.sy) / 2; return [mx + (mx - W / 2) * 0.16, my + (my - H / 2) * 0.16]; };
+    const link = (i, j, alpha, width) => {
+      const a = nodes[i], b = nodes[j], [qx, qy] = arc(a, b);
+      const g = ctx.createLinearGradient(a.sx, a.sy, b.sx, b.sy);
+      g.addColorStop(0, colorOf(a)); g.addColorStop(1, colorOf(b));
+      ctx.strokeStyle = g; ctx.globalAlpha = alpha; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.quadraticCurveTo(qx, qy, b.sx, b.sy); ctx.stroke();
+    };
+    for (const [i, j] of threads) {
       const a = nodes[i], b = nodes[j], d = (a.depth + b.depth) / 2;
-      const lit = focus >= 0 && (focus === i || focus === j);
-      const fade = (inBox((a.sx + b.sx) / 2, (a.sy + b.sy) / 2) ? 0.2 : 1) * ease;
-      // long chords across the hero are what made one side look heavy (the dense core of the graph
-      // sends dozens of them); they fade with length, so the evenly spread dots carry the picture
-      const len = Math.hypot(a.sx - b.sx, a.sy - b.sy) / Math.max(1, Math.min(W, H));
-      const short = Math.max(0, 1 - len / 0.55) ** 1.6;
-      const base = (0.012 + d * 0.06) * fade * short;
-      if (lit) {
-        ctx.strokeStyle = colorOf(nodes[focus]); ctx.globalAlpha = 0.15 + 0.6 * mix; ctx.lineWidth = 1 + 0.4 * mix;
-      } else {
-        ctx.strokeStyle = `rgba(${pal.ink}, ${(base * (1 - 0.75 * mix)).toFixed(4)})`; ctx.globalAlpha = 1; ctx.lineWidth = 1;
+      link(i, j, (0.07 + 0.42 * d * d) * Math.min(a.vis, b.vis) * (1 - 0.8 * mix), 0.7 + 0.5 * d);
+    }
+    if (focus >= 0) for (const q of nbrs[focus]) link(focus, q, 0.5 * mix * (0.35 + 0.65 * nodes[q].depth) * Math.max(0.35, nodes[q].vis), 1.2);
+
+    // small lights travel along the links
+    if (!reduce) for (const p of pulses) {
+      p.t += dt * p.v;
+      if (p.t > 1) { p.t = -Math.random() * 1.5; p.e = threads[Math.floor(Math.random() * threads.length)]; p.v = 0.28 + Math.random() * 0.2; }
+      if (p.t < 0) continue;
+      const a = nodes[p.e[0]], b = nodes[p.e[1]], [qx, qy] = arc(a, b), c = colorOf(b), show = Math.sin(Math.PI * p.t) * Math.min(a.vis, b.vis) * (0.3 + 0.7 * (a.depth + b.depth) / 2) * (1 - mix);
+      for (let s = 0; s < 16; s++) {
+        const t = Math.max(0, p.t - s * 0.006), u = 1 - t;
+        ctx.globalAlpha = show * (1 - s / 16) ** 2 * 0.8; ctx.fillStyle = c; ctx.beginPath();
+        ctx.arc(u * u * a.sx + 2 * u * t * qx + t * t * b.sx, u * u * a.sy + 2 * u * t * qy + t * t * b.sy, 1.9 - s * 0.08, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+    }
+
+    // the best-known pages become pills: the ones already shown keep their place, so nothing flickers
+    const placed = [], most = W < 760 ? 7 : 16;
+    const pill = (n, size) => { ctx.font = `500 ${size}px Geist, 'Inter Variable', sans-serif`; const w = ctx.measureText(n.label).width + size * 2.35, h = size * 2.1; return { x: n.sx - w / 2, y: n.sy - h / 2, w, h, size }; };
+    const fits = (r) => r.x > 14 && r.x + r.w < W - 14 && r.y > navH + 8 && r.y + r.h < H - 16
+      && !(box && r.x < box.r && r.x + r.w > box.l && r.y < box.b && r.y + r.h > box.t)
+      && !placed.some((o) => r.x < o.x + o.w + 22 && r.x + r.w + 22 > o.x && r.y < o.y + o.h + 18 && r.y + r.h + 18 > o.y);
+    for (const n of nodes) { n.want = false; n.box = pill(n, 11.5 + n.depth * 2); }
+    if (focus >= 0 && mix > 0.05) { nodes[focus].want = true; placed.push(nodes[focus].box); }
+    for (const n of [...ranked.slice(0, 60)].sort((a, b) => (b.chip > 0.4) - (a.chip > 0.4) || b.w - a.w)) {
+      if (n.want || placed.length >= most || n.depth < (n.chip > 0.4 ? 0.3 : 0.4) || !fits(n.box)) continue;
+      n.want = true; placed.push(n.box);
+    }
+
+    // pages, back to front: small beads, sharper and larger the nearer they are
+    for (const q of order) {
+      const n = nodes[q], c = colorOf(n), lit = q === focus, rel = related(q);
+      n.chip += ((n.want ? 1 : 0) - n.chip) * (1 - Math.exp(-dt * 4));
+      const strength = (rel ? 1 : 1 - 0.75 * mix) * (lit ? Math.max(n.vis, mix) : n.vis), r = (1.4 + n.w * 2.6) * (0.5 + n.depth * 0.8);
+      ctx.globalAlpha = (0.16 + 0.74 * n.depth) * strength * (1 - n.chip);
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, Math.PI * 2); ctx.fill();
+      if (n.chip < 0.02) continue;
+      const { x, y, w, h, size } = n.box;
+      ctx.globalAlpha = n.chip * ease * (rel ? 1 : 1 - 0.6 * mix) * (lit ? 1 : 0.6 + 0.4 * n.depth);
+      ctx.shadowColor = `rgba(${pal.shadow}, ${lit ? 0.22 : 0.1})`; ctx.shadowBlur = lit ? 26 : 16; ctx.shadowOffsetY = lit ? 8 : 5;
+      ctx.fillStyle = pal.chip; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = lit ? c : `rgba(${pal.ink}, .09)`; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + size * 0.95, n.sy, size * 0.25, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `500 ${size}px Geist, 'Inter Variable', sans-serif`; ctx.textBaseline = 'middle';
+      ctx.fillStyle = `rgba(${pal.ink}, .82)`; ctx.fillText(n.label, x + size * 1.5, n.sy + 0.5);
     }
     ctx.globalAlpha = 1;
-
-    // labels: nearest first, never overlapping, never over the text block
-    const placed = [];
-    const labelOk = (x, y, w, h) => !placed.some((q) => x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y);
-    const labelFor = new Map();
-    [...order].reverse().forEach((q) => {
-      const n = nodes[q], rel = related(q);
-      if (!(n.depth > 0.62 || rel) || (inBox(n.sx, n.sy) && q !== focus) || n.sy < navH + 18) return;
-      const size = Math.round(11.5 + n.depth * 3.5 + (q === focus ? 1.5 : 0));
-      ctx.font = `${q === focus ? 600 : 400} ${size}px 'Inter Variable', system-ui, sans-serif`;
-      const w = ctx.measureText(n.label).width, r = (2 + n.w * 4) * (0.55 + n.depth * 0.7);
-      // near the right edge the label goes to the left of its dot, so it is never cut off
-      const left = n.sx + r + 6 + w > W - 14;
-      const rect = { x: left ? n.sx - r - 6 - w : n.sx + r + 6, y: n.sy - size + 4, w, h: size + 2 };
-      if (q === focus || labelOk(rect.x - 4, rect.y - 3, rect.w + 8, rect.h + 6)) { placed.push(rect); labelFor.set(q, { size, x: rect.x }); }
-    });
-    // nodes, back to front
-    for (const q of order) {
-      const n = nodes[q], c = colorOf(n), r = (2 + n.w * 4) * (0.55 + n.depth * 0.7), lit = q === focus, rel = related(q);
-      const dim = rel ? 1 : 1 - 0.7 * mix;
-      ctx.globalAlpha = (0.2 + n.depth * 0.45) * (inBox(n.sx, n.sy) && !lit ? 0.3 : 1) * ease * dim * (lit ? 1 + 0.5 * mix : 1);
-      if (n.depth > 0.5 || lit) {
-        const g = ctx.createRadialGradient(n.sx, n.sy, 0, n.sx, n.sy, r * 3.2);
-        g.addColorStop(0, `${c}24`); g.addColorStop(1, `${c}00`);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.sx, n.sy, r * 3.2, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + (lit ? 1.5 * mix : 0), 0, Math.PI * 2); ctx.fill();
-      if (labelFor.has(q)) {
-        const { size, x: lx } = labelFor.get(q);
-        ctx.font = `${lit ? 600 : 400} ${size}px 'Inter Variable', system-ui, sans-serif`;
-        ctx.globalAlpha = (rel ? 1 : 1 - 0.8 * mix) * ease;
-        ctx.fillStyle = lit ? c : `rgba(${pal.ink}, ${(0.32 + n.depth * 0.3).toFixed(3)})`;
-        ctx.fillText(n.label, lx, n.sy + 4);
-      }
-      ctx.globalAlpha = 1;
-    }
     canvas.style.cursor = hover >= 0 ? 'pointer' : '';
     if (!reduce) requestAnimationFrame(frame);
   }

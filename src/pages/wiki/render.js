@@ -3,16 +3,20 @@
 import { esc, clean, pageUrl, fetchSource, resolvePage, displayTitle } from '../../core/nlab.js';
 import { renderSource, expandIncludes, contextSource, resolveRefs } from '../../core/markup.js';
 import { fillPreview } from '../../ui/preview.js';
-import { $, $$ } from './shell.js';
+import { $, $$, visit } from './shell.js';
 import { applyFocusRead } from './reading.js';
 import { dbEnabled, pagesExist } from '../../core/db.js';
 import { bibliographyText, parseBibliography } from '../../core/bibliography.js';
 
 const getSource = async (n) => (await fetchSource(n)).source;
 
+// a heading's words; its formulas also carry hidden TeX, which must not be copied anywhere
+const headText = (h) => { const c = h.cloneNode(true); c.querySelectorAll('.katex-mathml').forEach((x) => x.remove()); return c.textContent.trim(); };
+const headHtml = (h) => { const c = h.cloneNode(true); c.querySelectorAll('.katex-mathml').forEach((x) => x.remove()); c.querySelectorAll('a').forEach((x) => x.replaceWith(...x.childNodes)); c.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')); return c.innerHTML.trim(); };
+
 function numberEnvs(root) {
   let n = 0;
-  root.querySelectorAll('[class^="num_"] > h6, [class*=" num_"] > h6').forEach((h) => { n += 1; if (!/\d/.test(h.textContent)) h.textContent = `${h.textContent.trim()} ${n}`; });
+  root.querySelectorAll('[class^="num_"] > h6, [class*=" num_"] > h6').forEach((h) => { n += 1; if (!/\d/.test(headText(h))) h.append(` ${n}`); });
 }
 const previewIO = new IntersectionObserver((entries) => {
   entries.forEach((e) => {
@@ -57,14 +61,14 @@ function linkLists(root) {
   });
 }
 
-// Diagrams the build hasn't pre-rendered yet: show their source instead of a broken image
-export function diagramFallback(root) {
+// A diagram the build hasn't drawn yet: say so and link to it on the nLab, never show its source
+export function diagramFallback(root, name) {
   root.querySelectorAll('img[data-diagram]').forEach((img) => img.addEventListener('error', () => {
-    const fig = img.closest('figure');
-    fig?.classList.add('no-render');
-    const d = fig?.querySelector('details');
-    if (d) { d.open = true; d.querySelector('summary').textContent = 'Diagram (TikZ source)'; }
-    img.remove();
+    const page = name || document.querySelector('#crumb-current')?.textContent.trim();
+    const note = document.createElement('p');
+    note.className = 'no-render';
+    note.innerHTML = page ? `<a href="https://ncatlab.org/nlab/show/${encodeURIComponent(page).replace(/%20/g, '+')}" target="_blank" rel="noopener">See this diagram on the nLab</a>` : 'Diagram';
+    img.replaceWith(note);
   }, { once: true }));
 }
 
@@ -83,6 +87,7 @@ async function markMissing(root) {
 
 let spy;
 export function buildToc(body) {
+  if (!body.isConnected) return; // another page has been opened meanwhile
   spy?.disconnect();
   const heads = [...body.querySelectorAll('h2[id], h3[id]')];
   const toc = $('#a-toc');
@@ -97,16 +102,20 @@ export function buildToc(body) {
   toc.innerHTML = heads.map((h) => {
     const lvl = h.tagName[1];
     if (lvl === '2') { s2 += 1; s3 = 0; } else s3 += 1;
-    return `<a href="#${esc(h.id)}" class="lvl-${lvl}"><span class="no">${lvl === '2' ? s2 : `${s2}.${s3}`}</span>${esc(h.textContent.trim())}</a>`;
+    return `<a href="#${esc(h.id)}" class="lvl-${lvl}" data-s="${s2}"><span class="no">${lvl === '2' ? s2 : `${s2}.${s3}`}</span>${headHtml(h)}</a>`;
   }).join('');
+  // a long list opens only at the section being read
+  const open = (n) => { if (heads.length > 14) toc.querySelectorAll('.lvl-3').forEach((a) => a.classList.toggle('is-shut', a.dataset.s !== n)); };
+  open('1');
   const links = new Map([...toc.querySelectorAll('a')].map((a) => [a.getAttribute('href').slice(1), a]));
+  toc.firstElementChild.classList.add('on');
   spy = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
       if (!e.isIntersecting) return;
       toc.querySelectorAll('.on').forEach((a) => a.classList.remove('on'));
       const a = links.get(e.target.id);
       if (!a) return;
-      a.classList.add('on');
+      a.classList.add('on'); open(a.dataset.s);
       if (toc.hidden || toc.scrollHeight <= toc.clientHeight) return;
       const item = a.getBoundingClientRect();
       const panel = toc.getBoundingClientRect();
@@ -119,31 +128,21 @@ export function buildToc(body) {
 // Phones: the contents become a floating button with a bottom sheet
 const tocFab = Object.assign(document.createElement('button'), { type: 'button', className: 'toc-fab', innerHTML: '<i data-lucide="list-tree"></i><span>Contents</span>' });
 tocFab.setAttribute('aria-expanded', 'false');
-document.body.append(tocFab);
 const toggleToc = (on) => { $('#a-side').classList.toggle('open', on); tocFab.setAttribute('aria-expanded', String(on)); document.body.classList.toggle('sheet-open', on && innerWidth <= 960); };
-tocFab.addEventListener('click', () => toggleToc(!$('#a-side').classList.contains('open')));
-$('#a-side').addEventListener('click', (e) => { if (e.target.closest('a') || e.target === $('#a-side')) toggleToc(false); });
 
 function activateTab(name) {
   $$('.side-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== name; });
 }
-$$('.side-tabs button').forEach((b) => b.addEventListener('click', () => activateTab(b.dataset.tab)));
+export function bindSide(root) { // once, when the wiki is first shown
+  root.append(tocFab);
+  tocFab.addEventListener('click', () => toggleToc(!$('#a-side').classList.contains('open')));
+  $('#a-side').addEventListener('click', (e) => { if (e.target.closest('a') || e.target === $('#a-side')) toggleToc(false); });
+  $$('.side-tabs button').forEach((b) => b.addEventListener('click', () => activateTab(b.dataset.tab)));
+}
 
-// "category: people, physics" lines at the end of a page become coloured chips
-const CAT_STYLE = [
-  [/^people$/, 'users', '#b7791f', 'library/?kind=p', 'People'],
-  [/^reference/, 'book-open', '#6b3fa0', 'library/?kind=r', 'References'],
-  [/^disambiguation/, 'split', '#5f6670', null, 'Disambiguation'],
-  [/physics|quantum|string|gravity|field theory/, 'atom', '#a8253b'],
-  [/category|categor/, 'network', '#1d4f91'],
-  [/homotopy|topolog|knot/, 'orbit', '#2a7a3b'],
-  [/geometry|manifold/, 'globe', '#b7791f'],
-  [/logic|type theory|foundation|set theory|computer/, 'scroll-text', '#6b3fa0'],
-  [/algebra|group|ring|number/, 'sigma', '#1f7a8c'],
-  [/analysis|measure|probab/, 'infinity', '#1f7a8c'],
-  [/history|svg|diagram|image|motivation|meta|nlab|search|terminology|empty/, 'hash', '#5f6670'],
-];
+// "category: people, physics" lines at the end of a page become links
+const CATS = [[/^people$/, 'library/?kind=p', 'People'], [/^reference/, 'library/?kind=r', 'References']];
 function categoryChips(body) {
   $$('p', body).forEach((p) => {
     const m = p.textContent.trim().match(/^category:\s*(.+)$/i);
@@ -155,22 +154,28 @@ function categoryChips(body) {
     nav.setAttribute('aria-label', 'Categories');
     nav.innerHTML = `<span class="a-cats-l">Filed under</span>${cats.map((c) => {
       const lc = c.toLowerCase();
-      const [, icon, color, href, label] = CAT_STYLE.find(([re]) => re.test(lc)) || [null, 'tag', '#1d4f91'];
-      return `<a class="a-cat" style="--c:${color}" href="${esc(href || `search?q=${encodeURIComponent(c)}`)}"><i data-lucide="${icon}"></i>${esc(label || c.replace(/^./, (x) => x.toUpperCase()))}</a>`;
+      const [, href, label] = CATS.find(([re]) => re.test(lc)) || [];
+      return `<a href="${esc(href || `search?q=${encodeURIComponent(c)}`)}">${esc(label || c.replace(/^./, (x) => x.toUpperCase()))}</a>`;
     }).join('')}`;
     p.replaceWith(nav);
   });
 }
 
-export async function renderInto(body, src) {
+// page names in links are typed with "--" for a dash
+const linkDashes = (el) => el.querySelectorAll('a').forEach((a) => a.childNodes.forEach((n) => { if (n.nodeType === 3) n.data = n.data.replace(/ ---? /g, ' – '); }));
+
+// `book`: the page's name, for an article set in a book (pages/library/book.js): plain lists, no previews, no contents
+export async function renderInto(body, src, { book } = {}) {
   const expanded = await expandIncludes(src, getSource);
   const bib = bibliographyText(expanded);
   const bibliography = bib ? (await parseBibliography(bib).catch(() => ({ entries: [] }))).entries : undefined;
   body.innerHTML = renderSource(expanded, { bibliography });
   clean(body);
+  linkDashes(body);
   numberEnvs(body);
   resolveRefs(body);
-  diagramFallback(body);
+  diagramFallback(body, book);
+  if (book) { body.querySelectorAll('p').forEach((p) => { if (/^category:/i.test(p.textContent.trim())) p.remove(); }); markMissing(body).then(() => body.dispatchEvent(new Event('links'))); return; }
   linkLists(body);
   categoryChips(body);
   applyFocusRead(body);
@@ -182,8 +187,11 @@ export async function renderContext(src) {
   const ctx = contextSource(src);
   const box = $('#a-ctx');
   if (!ctx.trim()) { $('#ctx-tab').hidden = true; box.innerHTML = ''; return; }
-  box.innerHTML = renderSource(await expandIncludes(ctx, getSource), { context: true });
+  const still = visit(), text = await expandIncludes(ctx, getSource);
+  if (!still()) return;
+  box.innerHTML = renderSource(text, { context: true });
   clean(box);
+  linkDashes(box);
   box.querySelectorAll('.hide').forEach((h, i) => {
     const head = h.previousElementSibling;
     if (!head || !/^H[3-6]$/.test(head.tagName)) return;

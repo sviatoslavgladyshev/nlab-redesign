@@ -1,19 +1,32 @@
 // Shared pieces of the wiki app: DOM helpers, the page header (title, meta, actions), buttons and toasts.
 import { icons } from '../../ui/app.js';
 import { esc } from '../../core/nlab.js';
-import { ambientGraph } from '../../ui/ambient-graph.js';
+import { sky } from '../../ui/sky.js';
 
-export const $ = (sel, root = document) => root.querySelector(sel);
-export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-export const params = new URLSearchParams(location.search);
+let view = document; // the wiki's own element, once it exists
+export const $ = (sel, root = view) => root.querySelector(sel);
+export const $$ = (sel, root = view) => [...root.querySelectorAll(sel)];
+export const setView = (root) => { view = root; };
+export const here = () => view !== document && view.isConnected && !view.classList.contains('is-leaving'); // on screen, and staying
+export let params = new URLSearchParams(location.search);
 
-// Hub views (recent changes, all pages, search…) get a living header; articles stay calm.
-let stopArt = null, artMode = null;
-export function setHero({ title, crumb, meta = '', actions = '', art = null }) {
-  if (art !== artMode) {
-    stopArt?.(); stopArt = null; artMode = art;
-    if (art) stopArt = ambientGraph($('.a-hero'), { mode: art });
-  }
+// Every address is a visit of its own: work started for an earlier one asks `still()` before it touches the page
+let visits = 0;
+export const visit = () => { const mine = visits; return () => mine === visits && here(); };
+export function newVisit() {
+  visits += 1;
+  params = new URLSearchParams(location.search);
+  const body = $('#a-body').cloneNode(false); // a fresh one, without the last page's text and listeners
+  body.className = 'a-body';
+  $('#a-body').replaceWith(body);
+  $('#a-side').hidden = true; $('#a-tools').hidden = true; $('#a-side').classList.remove('open');
+  $('#ctx-tab').hidden = true;
+  $('#draft-bar').hidden = true;
+  $('.a-hero').hidden = true;
+}
+
+let refreshSky = null; // the light behind the header
+export function setHero({ title, crumb, meta = '', actions = '' }) {
   document.title = `${title} — nLab`;
   $('#a-title').textContent = title;
   $('#crumb-current').textContent = crumb ?? title;
@@ -23,7 +36,10 @@ export function setHero({ title, crumb, meta = '', actions = '', art = null }) {
   $('#a-actions').innerHTML = actions;
   $('.a-hero').hidden = false;
   icons();
+  if (refreshSky) refreshSky(); else refreshSky = sky($('.a-hero'), { around: '.title, .a-meta, .a-actions', size: 0.75 });
 }
+// The title is known before the page has loaded; the line above it and the buttons keep their place
+export const announce = (title) => setHero({ title, meta: '&nbsp;' });
 export const btn = (label, icon, attrs) => `<button type="button" class="tbtn" ${attrs}><i data-lucide="${icon}"></i><span>${esc(label)}</span></button>`;
 export const link = (label, icon, href, primary = false) => `<a class="tbtn${primary ? ' primary' : ''}" href="${esc(href)}"><i data-lucide="${icon}"></i><span>${esc(label)}</span></a>`;
 export const rel = (ts) => {

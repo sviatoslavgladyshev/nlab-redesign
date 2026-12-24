@@ -10,9 +10,10 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { SITE, seoTags, articleJsonld } from '../vite.config.js';
+import { SITE, PAGES, JSONLD, seoTags, articleJsonld } from '../vite.config.js';
 import { isExcludedPage } from '../src/core/page-visibility.js';
 import { articleMeta } from './article-meta.mjs';
+import { PEOPLE } from '../src/pages/cqts/people.js';
 
 const mirror = process.argv[2] || join(tmpdir(), 'nlab-content');
 const LIMIT = +(process.argv[3] || 3000);
@@ -57,7 +58,17 @@ function describe(src, title) {
   return text || `${title} on the nLab, the open wiki for mathematics and physics.`;
 }
 
-const shell = await read('wiki/index.html');
+// The app is one page; every address gets a copy of it. The sections also carry their own text for search engines
+// (hidden until the app has started, which then draws it itself).
+const built = await read('index.html');
+const viewHtml = (name) => readFile(new URL(`../src/pages/${name}/view.html`, import.meta.url), 'utf8');
+const withView = async (name) => built.replace('<div id="view"></div>', `<div id="view">${(await viewHtml(name)).replace(/\$/g, '$$$$')}</div>`);
+const shell = withSeo(built, seoTags({ ...PAGES['wiki/index.html'], url: SITE }));
+await write('wiki/index.html', shell);
+for (const [name, file] of [['home', 'index.html'], ['library', 'library/index.html'], ['forum', 'forum/index.html'], ['cqts', 'cqts/index.html']]) {
+  const page = PAGES[file];
+  await write(file, withSeo(await withView(name), seoTags({ ...page, url: SITE + page.path, jsonld: JSONLD[file] })));
+}
 const lib = JSON.parse(await readFile(new URL('../public/snapshot/library.json', import.meta.url), 'utf8'));
 const idx = JSON.parse(await readFile(new URL('../public/snapshot/nlab-index.json', import.meta.url), 'utf8'));
 const dirOf = new Map(idx.pages.map(([d, n]) => [n, d]));
@@ -82,15 +93,8 @@ for (const [name, kind] of ranked.filter(Boolean)) {
 
 // CQTS pages
 const CQTS = {
-  research: ['Research', 'Topological order, quantum materials, sensing and computing at the Center for Quantum and Topological Systems, NYU Abu Dhabi, with slides, videos and papers from every series.'],
   people: ['People', 'The director, principal investigators, investigators, researchers and alumni of the Center for Quantum and Topological Systems at NYU Abu Dhabi.'],
-  'symposium-2026': ['Research Symposium 2026', 'Talks, slides and papers from the CQTS Research Symposium 2026, led by Urs Schreiber on new pathways to topological order.'],
-  materials: ['Research', 'Slides, videos and papers from every CQTS series, on the research page.'], // old address, opens the research page
-  activities: ['Series', 'The recurring series of the Center for Quantum and Topological Systems: Quantum Colloquium, GTP Seminar, conferences and external presentations, with their full record on the nLab.'],
-  colloquium: ['Quantum Colloquium', 'Recent speakers of the CQTS Quantum Colloquium at NYU Abu Dhabi, on quantum light, matter and computation.'],
-  events: ['Events', 'Conferences, workshops and training programs of the Center for Quantum and Topological Systems at NYU Abu Dhabi.'],
-  'get-involved': ['Get involved', 'Attend CQTS talks, join the Summer Training Program, or contribute to the nLab.'],
-  archive: ['Series', 'The recurring series of the Center for Quantum and Topological Systems and their full record on the nLab.'], // old address, opens the series page
+  talks: ['Talks', 'A calendar of the talks of the Center for Quantum and Topological Systems at NYU Abu Dhabi, with slides, videos and papers.'],
 };
 const cqShell = await read('cqts/index.html');
 urls.push(`${SITE}cqts/`);
@@ -99,17 +103,7 @@ for (const [slug, [title, description]] of Object.entries(CQTS)) {
   await write(`cqts/${slug}/index.html`, withSeo(cqShell, seoTags({ title: `${title} — CQTS, NYU Abu Dhabi`, description, url, image: 'og/cqts.png' })));
   urls.push(url);
 }
-const CQTS_PEOPLE = [
-  ['hisham-sati', 'Hisham Sati'], ['muhammad-shafique', 'Muhammad Shafique'], ['tim-byrnes', 'Tim Byrnes'],
-  ['asif-equbal', 'Asif Equbal'], ['maryam-alnahyan', 'Maryam AlNahyan'], ['riyadh-baghdadi', 'Riyadh Baghdadi'],
-  ['safiya-khalil-alhashmi', 'Safiya Khalil Alhashmi'], ['bing-qi', 'Bing Qi'], ['saurabh-ray', 'Saurabh Ray'],
-  ['qiang-zhang', 'Qiang Zhang'], ['urs-schreiber', 'Urs Schreiber'], ['grigorios-giotopoulos', 'Grigorios Giotopoulos'],
-  ['nouhaila-innan', 'Nouhaila Innan'], ['amaria-javed', 'Amaria Javed'], ['muhammad-kashif', 'Muhammad Kashif'],
-  ['marwa-mannai', 'Marwa Mannai'], ['alberto-marchisio', 'Alberto Marchisio'], ['vivek-singh', 'Vivek Kumar Singh'],
-  ['venkata-subbarao-redrouthu', 'Venkata SubbaRao Redrouthu'], ['rashed-al-jasmi', 'Rashed Al Jasmi'],
-  ['maryem-ahmed-almheiri', 'Maryem Ahmed Almheiri'], ['mayur-jhamnani', 'Mayur Jhamnani'],
-];
-for (const [slug, name] of CQTS_PEOPLE) {
+for (const [slug, { name }] of Object.entries(PEOPLE)) {
   const url = `${SITE}cqts/${slug}/`;
   await write(`cqts/${slug}/index.html`, withSeo(cqShell, seoTags({
     title: `${name} — CQTS, NYU Abu Dhabi`,

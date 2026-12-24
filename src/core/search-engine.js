@@ -14,10 +14,11 @@
 //   kind:person              concept · theorem · person · reference
 
 import { isExcludedPage } from './page-visibility.js';
+import { tidy } from '../../supabase/functions/_shared/page-meta.js';
 
 let idxP;
 export const loadSearchIndex = () => (idxP ??= fetch('snapshot/search.json').then((r) => r.json()).then((rows) =>
-  rows.filter(([name]) => !isExcludedPage(name)).map(([name, kind, inbound, summary, fields, ...aliases]) => ({
+  rows.filter(([name]) => !isExcludedPage(name)).map(([name, kind, inbound, raw, fields, ...aliases]) => [name, kind, inbound, tidy(raw), fields, aliases]).map(([name, kind, inbound, summary, fields, aliases]) => ({
     name, kind, inbound, summary, fields, aliases,
     n: norm(name), a: aliases.map(norm), s: norm(summary),
   }))));

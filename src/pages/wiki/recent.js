@@ -2,11 +2,12 @@
 import { icons } from '../../ui/app.js';
 import { esc, pageUrl, displayTitle } from '../../core/nlab.js';
 import { latestEdits } from '../../core/forum-data.js';
-import { $, setHero, link } from './shell.js';
+import { $, visit, setHero, link } from './shell.js';
 
 export async function renderRecent() {
-  setHero({ art: 'edits', title: 'Recent changes', crumb: 'Recent changes', meta: 'Every edit to the nLab is announced in the forum, with its author’s summary.', actions: link('Discussions', 'messages-square', 'forum/') });
-  const edits = await latestEdits(80);
+  setHero({ title: 'Recent changes', crumb: 'Recent changes', meta: 'Every edit, with its author’s summary', actions: link('Discussions', 'messages-square', 'forum/') });
+  const still = visit(), edits = await latestEdits(80);
+  if (!still()) return;
   const body = $('#a-body');
   body.classList.add('loaded', 'is-search');
   let day = '';

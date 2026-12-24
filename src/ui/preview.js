@@ -11,7 +11,7 @@ export function excerptFor(name) {
       const body = source.replace(/^\s*\+--[^\n]*rightHandSide[\s\S]*?\n=--\s*\n=--\s*\n=--/m, '');
       const part = body.split(/^#{2,3}\s+(?:Idea|Definition|Statement)\b.*$/m)[1] || body;
       const para = part.split(/\n\s*\n/).map((x) => x.trim())
-        .find((x) => x.length > 50 && !/^([+#*{=<|>\-]|\$\$|\\\[|\[\[!)/.test(x) && !/^\s*\{:/.test(x)) || '';
+        .find((x) => x.length > 50 && !/^([+#*{=<|>\-]|\$\$|\\\[|\\begin|\[\[!)/.test(x) && !/^\s*\{:/.test(x)) || '';
       // split into sentences without breaking inside formulas or after "cor.", "def.", "e.g."…
       const math = [];
       const flat = para.replace(/\s+/g, ' ').replace(/\$[^$]*\$/g, (m) => `\u0001${math.push(m) - 1}\u0002`);

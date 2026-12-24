@@ -39,7 +39,7 @@ for (const [k, job] of jobs.entries()) {
     const res = await fetch(`https://ncatlab.org/nlab/show/${encodeURIComponent(job.name).replace(/%20/g, '+')}`, { headers: UA });
     html = res.ok ? await res.text() : '';
   } catch { /* skip */ }
-  const svgs = [...html.matchAll(/<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" xmlns:xlink[\s\S]*?<\/svg>/g)].map((m) => m[0]);
+  const svgs = [...html.matchAll(/<svg (?=[^>]*xmlns:xlink)(?=[^>]*\bwidth="[\d.]+pt")[\s\S]*?<\/svg>/g)].map((m) => m[0]);
   if (svgs.length !== job.blocks.length) { mismatched++; console.warn(`  ? ${job.name}: ${job.blocks.length} blocks, ${svgs.length} svgs`); await sleep(400); continue; }
   for (const [i, h] of job.blocks.entries()) {
     const svg = svgs[i].replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+="[^"]*"/gi, '');

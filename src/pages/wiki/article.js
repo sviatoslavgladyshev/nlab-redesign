@@ -1,14 +1,16 @@
 // Reading an article: published version or your draft, the header actions, and opening the editor.
 import { icons } from '../../ui/app.js';
 import { withPageLoading } from '../../ui/page-loading.js';
-import { esc, pageUrl, fetchSource, loadIndex, PageNotFound, displayTitle } from '../../core/nlab.js';
+import { esc, pageUrl, fetchSource, PageNotFound, displayTitle } from '../../core/nlab.js';
 import { drafts, draftsSynced } from '../../core/drafts.js';
 import { dbEnabled, ownsPage, backlinks, similarPages, relatedPages } from '../../core/db.js';
-import { $, params, setHero, btn, link, toast } from './shell.js';
+import { $, params, here, visit, setHero, btn, link, toast } from './shell.js';
+import { go } from '../../core/navigate.js';
 import { renderInto, renderContext, buildToc } from './render.js';
 import { applyFocusRead, focusOn, toggleReading } from './reading.js';
 import { isUntouchedStarter, starterSource } from './templates.js';
 import { swr } from '../../core/swr.js';
+import { tidy } from '../../../supabase/functions/_shared/page-meta.js';
 
 // the editor (CodeMirror, KaTeX tooling…) is loaded only when someone opens it
 const openWorkspace = async (opts) => (await import('../editor/editor.js')).openWorkspace(opts);
@@ -19,9 +21,10 @@ addEventListener('ws-rename', (e) => { if (state.name === e.detail.from) state.n
 const isSandbox = (name) => /^sandbox(?:\d+)?$/i.test(String(name || '').trim());
 // new pages, sandboxes and pages started on this site are edited directly; other nLab pages take suggestions
 const canDirectEdit = (page = state) => !page.exists || isSandbox(page.name) || page.owner;
-const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const brief = (raw) => { const s = tidy(raw); return s && `<span>${esc(s.length > 120 ? `${s.slice(0, 118)}…` : s)}</span>`; };
 
 async function showArticle(which) {
+  const still = visit();
   const d = drafts.get(state.name);
   const useDraft = which === 'draft' && d;
   state.showingDraft = !!useDraft;
@@ -37,30 +40,34 @@ async function showArticle(which) {
     buildToc(body);
     showSimilar(body);
   } else await renderInto(body, src);
-  await showArticleHeader();
+  if (still()) await showArticleHeader();
 }
 
 async function showArticleHeader() {
+  const still = visit();
   const d = drafts.get(state.name);
   const useDraft = state.showingDraft && d;
   const src = useDraft ? d.source : state.published;
-  const words = src.replace(/\$[^$]*\$|\[\[!.*?\]\]|[#*_>`{}]/g, ' ').split(/\s+/).filter(Boolean).length;
-  const mirroredAt = state.meta?.mirroredAt || (!useDraft && state.exists && state.meta?.origin !== 'site' ? (await loadIndex()).committed : null);
+  // a formula counts as one word
+  const words = src.replace(/^\s*\[\[![^\n]*$/gm, ' ').replace(/\\begin\{(tikzcd|tikzpicture|xymatrix)[\s\S]*?\\end\{\1\}/g, ' ').replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$|\\\[[\s\S]*?\\\]/g, ' x ').replace(/[#*_>`{}]/g, ' ').split(/\s+/).filter(Boolean).length;
+  const minutes = `${Math.max(1, Math.round(words / 200)).toLocaleString('en')} min read`;
+  if (!still()) return;
   const meta = useDraft
     ? `<span class="badge draft">Your draft</span> saved ${new Date(d.savedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
     : !state.exists ? 'New page'
-      : state.meta?.origin === 'site' ? `${words.toLocaleString()} words · edited here by <b>${esc(state.meta.updatedBy || 'a contributor')}</b>, ${when(state.meta.updatedAt)}`
-        : `${words.toLocaleString()} words · from the nLab, as of ${new Date(mirroredAt || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+      : minutes;
   const direct = canDirectEdit();
   setHero({
     title: displayTitle(state.name, /^category:\s*people/im.test(state.published)),
     meta,
     actions: `<button type="button" class="tbtn primary" data-act="${direct ? 'edit' : 'suggest'}" title="${direct ? 'Edit this page (E)' : 'Suggest an edit'}"><i data-lucide="${direct ? 'pencil' : 'message-square-plus'}"></i><span>${direct ? (state.exists ? 'Edit' : 'Create') : 'Suggest an edit'}</span></button>`
       + (state.owner ? link('Review suggestions', 'inbox', 'suggestions/') : '')
-      + link('Discuss', 'messages-square', `forum/?q=${encodeURIComponent(state.name)}`)
-      + btn('Copy link', 'link', 'data-act="share"')
-      + `<button type="button" class="tbtn" data-act="focus-read" aria-pressed="${focusOn()}" title="ADHD reading: a calmer font, wider spacing and bold word beginnings that guide the eye"><i data-lucide="book-text"></i><span>ADHD reading</span></button>`,
+      + link('Discuss', 'messages-square', `forum/?q=${encodeURIComponent(state.name)}`),
   });
+  if (state.exists || useDraft) { // the reader's own tools, beside the text
+    $('#a-tools').hidden = false; $('#a-side').hidden = false; document.body.classList.add('has-side');
+    $('#a-tools [data-act="focus-read"]').setAttribute('aria-pressed', String(focusOn()));
+  }
   const bar = $('#draft-bar');
   bar.hidden = !d;
   if (d) {
@@ -91,9 +98,11 @@ export async function loadArticle(requested, { fresh = false } = {}) {
 
 export async function renderArticle(requested) {
   const wantsEditor = params.has('edit') || params.has('new') || params.has('suggest');
-  scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  const still = visit();
+  state.name = '';
   $('#crumb-current').textContent = requested;
   const article = await loadArticle(requested, { fresh: wantsEditor });
+  if (!still()) return;
   const { name, published: source } = article;
   if (name !== requested) history.replaceState(null, '', `${new URL(pageUrl(name), document.baseURI).pathname}${location.search}${location.hash}`);
   Object.assign(state, article);
@@ -111,7 +120,9 @@ export async function renderArticle(requested) {
     return;
   }
   await renderContext(source);
+  if (!still()) return;
   await showArticle(drafts.get(name) ? 'draft' : 'published');
+  if (!still()) return;
   if (state.exists) {
     // ask for both at once; draw related pages first, then backlinks
     const name = state.name;
@@ -122,16 +133,16 @@ export async function renderArticle(requested) {
 }
 
 addEventListener('account-change', async () => {
-  if (state.meta?.origin !== 'site' || !dbEnabled) return;
+  if (!here() || state.meta?.origin !== 'site' || !dbEnabled) return;
   const name = state.name;
   const owner = await ownsPage(name).catch(() => false);
-  if (name !== state.name || owner === state.owner) return;
+  if (!here() || name !== state.name || owner === state.owner) return;
   state.owner = owner;
   await showArticleHeader();
 });
 
 addEventListener('reading-preference-change', (event) => {
-  if (!state.name) return;
+  if (!here() || !state.name) return;
   const control = $('[data-act="focus-read"]');
   if (!control) return;
   control.setAttribute('aria-pressed', String(event.detail));
@@ -144,7 +155,9 @@ export function articleEditorOptions(page, { starterId, suggestion = !canDirectE
   const start = d
     ? !page.exists && isUntouchedStarter(page.name, d.source) ? '' : d.source
     : page.exists ? page.published : starter;
-  return { name: page.name, original: page.published, start, starter, isNew: !page.exists, suggestion };
+  // an nLab page (imported from ncatlab.org, not started on this site): can be published to ncatlab.org
+  const nlabPage = page.exists && page.meta?.origin === 'mirror';
+  return { name: page.name, original: page.published, start, starter, isNew: !page.exists, suggestion, nlabPage };
 }
 
 function openEditor(suggestion = !canDirectEdit()) {
@@ -156,7 +169,7 @@ function openEditor(suggestion = !canDirectEdit()) {
     ...articleEditorOptions(state, { starterId: params.get('starter'), suggestion }),
     onExit: (how) => {
       if (!how) {
-        location.replace(new URL('write#drafts', document.baseURI));
+        go('write#drafts', { replace: true });
         return;
       }
       const v = new URL(location.href);
@@ -165,8 +178,9 @@ function openEditor(suggestion = !canDirectEdit()) {
         v.searchParams.delete(key);
       }
       history.replaceState(null, '', v);
-      if (how === 'published-db') {
-        toast('Published. It’s live for everyone.');
+      if (how === 'published-db' || how === 'published-nlab') {
+        toast(how === 'published-nlab' ? 'Published on ncatlab.org. It’s live on both sites.' : 'Published. It’s live for everyone.');
+        scrollTo({ top: 0, behavior: 'instant' });
         renderArticle(state.name).catch((error) => toast(error.message || 'Could not refresh the published page.'));
         return;
       }
@@ -191,7 +205,7 @@ async function openEditorFromArticle(suggestion) {
 
 // Header buttons and the E shortcut
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-act]');
+  const b = here() && e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
   if (act === 'edit' || act === 'resume-draft') openEditorFromArticle();
@@ -201,21 +215,22 @@ document.addEventListener('click', async (e) => {
   else if (act === 'share') { try { await navigator.clipboard.writeText(location.href.replace(/[?&]edit\b/, '')); toast('Link copied.'); } catch { toast(location.href); } }
 });
 addEventListener('keydown', (e) => {
-  if (state.name && !document.body.classList.contains('ws-open') && e.key === 'e' && !e.metaKey && !e.ctrlKey && !e.altKey
+  if (here() && state.name && $('#a-actions :is([data-act="edit"], [data-act="suggest"])') && !document.body.classList.contains('ws-open') && e.key === 'e' && !e.metaKey && !e.ctrlKey && !e.altKey
     && !/input|textarea|select/i.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable) { e.preventDefault(); openEditorFromArticle(!canDirectEdit()); }
 });
 
 // "Pages that link here", from the database's link graph
 async function showBacklinks() {
   if (!dbEnabled) return;
+  const still = visit();
   let rows = [];
   try { rows = await swr(`back:${state.name.toLowerCase()}`, () => backlinks(state.name, 24)); } catch { return; }
-  if (!rows.length || state.showingDraft) return;
-  document.querySelector('.a-backlinks:not(.a-related)')?.remove();
+  if (!still() || !rows.length || state.showingDraft) return;
+  $('.a-backlinks:not(.a-related)')?.remove();
   const sec = document.createElement('section');
   sec.className = 'a-backlinks';
-  sec.innerHTML = `<h2 class="bl-h"><i data-lucide="corner-down-right"></i>Pages that link here</h2>
-    <div class="bl-grid">${rows.map((r) => `<a href="${esc(pageUrl(r.name))}"><b>${esc(displayTitle(r.name, r.kind === 'p'))}</b>${r.summary ? `<span>${esc(r.summary.length > 120 ? `${r.summary.slice(0, 118)}…` : r.summary)}</span>` : ''}</a>`).join('')}</div>`;
+  sec.innerHTML = `<h2 class="bl-h">Pages that link here</h2>
+    <div class="bl-grid">${rows.map((r) => `<a href="${esc(pageUrl(r.name))}"><b>${esc(displayTitle(r.name, r.kind === 'p'))}</b>${brief(r.summary)}</a>`).join('')}</div>`;
   $('#a-body').append(sec);
   icons();
 }
@@ -235,14 +250,15 @@ async function showSimilar(body) {
 // "Related pages": the pages closest in meaning (embeddings, supabase/rag.sql)
 async function showRelated() {
   if (!dbEnabled) return;
+  const still = visit();
   let rows = [];
   try { rows = await swr(`rel:${state.name.toLowerCase()}`, () => relatedPages(state.name, 8)); } catch { return; }
-  if (!rows.length || state.showingDraft) return;
-  document.querySelector('.a-related')?.remove();
+  if (!still() || !rows.length || state.showingDraft) return;
+  $('.a-related')?.remove();
   const sec = document.createElement('section');
   sec.className = 'a-backlinks a-related';
-  sec.innerHTML = `<h2 class="bl-h"><i data-lucide="sparkles"></i>Related pages</h2>
-    <div class="bl-grid">${rows.map((r) => `<a href="${esc(pageUrl(r.name))}"><b>${esc(displayTitle(r.name, r.kind === 'p'))}</b>${r.summary ? `<span>${esc(r.summary.length > 120 ? `${r.summary.slice(0, 118)}…` : r.summary)}</span>` : ''}</a>`).join('')}</div>`;
+  sec.innerHTML = `<h2 class="bl-h">Related pages</h2>
+    <div class="bl-grid">${rows.map((r) => `<a href="${esc(pageUrl(r.name))}"><b>${esc(displayTitle(r.name, r.kind === 'p'))}</b>${brief(r.summary)}</a>`).join('')}</div>`;
   $('#a-body').append(sec);
   icons();
 }

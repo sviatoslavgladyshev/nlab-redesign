@@ -17,7 +17,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 import { drafts } from '../../core/drafts.js';
-import { dbEnabled, currentUser, displayName, savePage, suggestEdit } from '../../core/db.js';
+import { dbEnabled, currentUser, displayName, savePage, suggestEdit, nlabPublishEnabled, publishToNlab } from '../../core/db.js';
 import { forgetPage, pageUrl, findExistingTitle } from '../../core/nlab.js';
 import { openAccount } from '../../ui/account.js';
 import { busy } from '../../ui/app.js';
@@ -62,16 +62,18 @@ const INSERTS = {
 const TOOL_MENUS = { block: BLOCKS, env: ENV_MENU, align: ALIGN_MENU, break: BREAK_MENU, zoom: ZOOM_MENU, insert: INSERT_MENU };
 
 let ws; // the single workspace instance
+// another page is opened while writing: keep the text as a draft and put the editor away
+export function leaveWorkspace() { ws?.saveNow(); ws?.destroy(); }
 
-export function openWorkspace({ name, original, start, starter = '', isNew = false, suggestion = false, onExit }) {
+export function openWorkspace({ name, original, start, starter = '', isNew = false, suggestion = false, nlabPage = false, onExit }) {
   ws?.destroy();
-  ws = new Workspace({ name, original, start, starter, isNew, suggestion, onExit });
+  ws = new Workspace({ name, original, start, starter, isNew, suggestion, nlabPage, onExit });
   return ws;
 }
 
 class Workspace {
-  constructor({ name, original, start, starter, isNew, suggestion, onExit }) {
-    Object.assign(this, { name, original, starter, isNew, suggestion, onExit });
+  constructor({ name, original, start, starter, isNew, suggestion, nlabPage, onExit }) {
+    Object.assign(this, { name, original, starter, isNew, suggestion, nlabPage, onExit });
     this.source = start;
     this.modeScroll = {};
     this.el = $('#ws');
@@ -239,7 +241,7 @@ class Workspace {
     }
     clean(flow);
     let n = 0, s2 = 0, s3 = 0;
-    flow.querySelectorAll('[class*="num_"] > h6').forEach((x) => { n += 1; if (!/\d/.test(x.textContent)) x.textContent += ` ${n}`; });
+    flow.querySelectorAll('[class*="num_"] > h6').forEach((x) => { n += 1; if (!/\d/.test(x.textContent)) x.append(` ${n}`); });
     flow.querySelectorAll('h2, h3').forEach((x) => {
       if (x.tagName === 'H2') { s2 += 1; s3 = 0; x.dataset.no = s2; } else { s3 += 1; x.dataset.no = `${s2}.${s3}`; }
     });
@@ -742,6 +744,11 @@ class Workspace {
     $('#pub-nlab').classList.toggle('plain', !viaDb);
     $('#pub-err').textContent = '';
     $('#pub-note').value = '';
+    // An nLab page, with publishing to ncatlab.org switched on: saved there directly, under the author's name.
+    // Agreed with the nLab team: only pages whose name starts with “Sandbox”; all others stay suggestions here.
+    const toNlab = viaDb && this.nlabPage && nlabPublishEnabled && /^Sandbox/.test(this.name);
+    const noteLabel = $('#pub-note').closest('label');
+    noteLabel.firstChild.textContent = toNlab ? 'Comment for the nForum ' : 'What did you change? ';
     if (viaDb) {
       $('#pub-title').textContent = this.suggestion ? 'Suggest an edit' : this.isNew ? 'Publish new page' : 'Publish changes';
       $('#pub-db-intro').textContent = !signedIn
@@ -750,10 +757,18 @@ class Workspace {
       $('#pub-note').closest('label').hidden = !signedIn || (this.isNew && !this.suggestion);
       $('#pub-nlab-sum').textContent = this.suggestion ? 'Or send it to the nLab yourself' : 'Also send it to ncatlab.org';
     }
+    if (toNlab) {
+      $('#pub-title').textContent = 'Publish to ncatlab.org';
+      $('#pub-db-intro').textContent = !signedIn
+        ? 'Sign in to publish: your name goes into the nLab page history.'
+        : `Your edit is saved on ncatlab.org as “${displayName()} (via nlab-redesign)”, like any other edit, and appears on both sites.`;
+      $('#pub-note').closest('label').hidden = !signedIn;
+      $('#pub-nlab-sum').textContent = 'Or send it to the nLab yourself';
+    }
     const primary = $('#pub-done');
     const label = !viaDb ? (this.suggestion ? 'I’ve sent the suggestion' : 'I’ve published it')
-      : !signedIn ? 'Sign in' : this.suggestion ? 'Send suggestion' : this.isNew ? 'Publish page' : 'Publish changes';
-    primary.innerHTML = `<i data-lucide="${!viaDb ? 'check' : !signedIn ? 'log-in' : this.suggestion ? 'send' : 'cloud-upload'}"></i><span>${label}</span>`;
+      : !signedIn ? 'Sign in' : toNlab ? 'Publish to ncatlab.org' : this.suggestion ? 'Send suggestion' : this.isNew ? 'Publish page' : 'Publish changes';
+    primary.innerHTML = `<i data-lucide="${!viaDb ? 'check' : !signedIn ? 'log-in' : this.suggestion && !toNlab ? 'send' : 'cloud-upload'}"></i><span>${label}</span>`;
     icons();
     primary.onclick = async () => {
       if (!viaDb) return done(this.suggestion ? 'suggested' : 'published');
@@ -762,6 +777,23 @@ class Workspace {
       $('#pub-err').textContent = '';
       try {
         const note = $('#pub-note').value.trim();
+        if (toNlab) {
+          if (this.mode === 'visual') this.source = this.visual.getSource();
+          // one id per edit: a retry after a lost answer is recognised and never saved twice
+          this.nlabRequest ??= crypto.randomUUID();
+          const r = await publishToNlab({ name: this.name, content: nlabSource(this.source), original: this.original, announcement: note, note, requestId: this.nlabRequest });
+          if (r.status === 'saved') { forgetPage(this.name); done('published-nlab'); return; }
+          this.nlabRequest = null; // a definite answer: the next attempt is a new edit
+          if (r.status === 'conflict' && r.current) {
+            // their version becomes the base: the changes view now shows how this text differs from it
+            this.original = r.current.content.replace(/\r\n?/g, '\n');
+            this.renderStats();
+            this.renderDiff?.();
+          }
+          $('#pub-err').textContent = nlabMessage(r);
+          stop();
+          return;
+        }
         if (this.suggestion) await suggestEdit(this.name, this.source, note, this.original);
         else await savePage(this.name, this.source, { summary: pageSummary(this.source), links: pageLinks(this.source), note });
         forgetPage(this.name);
@@ -773,6 +805,17 @@ class Workspace {
     };
     dlg.showModal();
   }
+}
+
+// What to tell the author when ncatlab.org did not take the edit (see supabase/functions/nlab-publish)
+function nlabMessage(r) {
+  if (r.status === 'conflict') return 'Someone changed this page on ncatlab.org since you opened it. Their version is now the starting point: “Changes” shows how your text differs from it. Make sure you keep their edit, then publish again.';
+  if (r.status === 'locked') return `${r.lockedBy || 'Someone'} is editing this page on ncatlab.org right now${r.minutes ? ` (for ${r.minutes} min)` : ''}. Your text is kept here: try again in a few minutes.`;
+  if (r.status === 'rejected') return `ncatlab.org did not accept the edit: ${r.error}`;
+  if (r.status === 'missing') return 'This page is no longer on ncatlab.org under this name (it may have been renamed or deleted).';
+  if (r.status === 'sandbox-only') return 'For now, only pages whose name starts with “Sandbox” can be published to ncatlab.org from here.';
+  if (r.status === 'off') return 'Publishing to ncatlab.org is switched off right now. You can send a suggestion, or publish on ncatlab.org yourself (below).';
+  return r.error || 'Could not publish to ncatlab.org. Please try again.';
 }
 
 // small helper so the formula preview in the symbol palette isn't empty in LaTeX mode

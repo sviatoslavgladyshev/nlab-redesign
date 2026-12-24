@@ -4,10 +4,14 @@ import { track } from '../../core/analytics.js';
 import { icons } from '../../ui/app.js';
 import { startPageLoading } from '../../ui/page-loading.js';
 import { esc, pageUrl, displayTitle } from '../../core/nlab.js';
+import { phrase } from '../../core/tex.js';
+import { tidy } from '../../../supabase/functions/_shared/page-meta.js';
 import { allTopics } from '../../core/forum-data.js';
+import { rememberSearch } from '../../core/recent-searches.js';
 import { dbEnabled, smartSearch } from '../../core/db.js';
 import { isExcludedPage } from '../../core/page-visibility.js';
-import { $, $$, params, setHero, link, rel } from './shell.js';
+import { $, $$, params, visit, setHero, link, rel } from './shell.js';
+import { go } from '../../core/navigate.js';
 
 /* ---------------- Search ---------------- */
 const KIND = { c: ['Concept', 'sigma'], t: ['Theorem', 'radical'], p: ['Person', 'user'], r: ['Reference', 'book-open'], d: ['Disambiguation', 'split'] };
@@ -27,7 +31,7 @@ const SYNTAX = [
 export async function renderSearch(q0) {
   const searchMod = import('../../core/search-engine.js');
   const fieldsP = fetch('snapshot/graph.json').then((r) => r.json()).then((g) => g.fields).catch(() => []);
-  const body = $('#a-body');
+  const body = $('#a-body'), still = visit();
   body.classList.add('loaded', 'is-search');
   const st = {
     q: q0.trim(), kind: params.get('kind') || 'all', field: params.has('field') ? +params.get('field') : null,
@@ -71,6 +75,7 @@ export async function renderSearch(q0) {
   if (filtersOn()) { $('.sr-filters', body).hidden = false; $('[data-sr="filters"]', body).setAttribute('aria-expanded', 'true'); }
 
   const syncUrl = () => {
+    if (!still()) return;
     const p = new URLSearchParams();
     if (st.q) p.set('q', st.q);
     if (st.kind !== 'all') p.set('kind', st.kind);
@@ -80,9 +85,10 @@ export async function renderSearch(q0) {
     history.replaceState(null, '', `search${p.toString() ? `?${p}` : ''}`);
   };
   const header = () => {
+    if (!still()) return;
     const n = st.hits.length;
     setHero({
-      art: 'calm', title: st.q ? `“${st.q}”` : 'Search', crumb: 'Search',
+      title: st.q ? `“${st.q}”` : 'Search', crumb: 'Search',
       meta: st.q ? `${n.toLocaleString()} page${n === 1 ? '' : 's'}${st.disc.length ? ` · ${st.disc.length} forum discussion${st.disc.length === 1 ? '' : 's'}` : ''}` : 'Search every page of the nLab',
       actions: '',
     });
@@ -134,7 +140,7 @@ export async function renderSearch(q0) {
         ${shown.length ? `<ol class="sr-list">${shown.map(item).join('')}</ol>` : ''}
         ${list.length > st.shown ? `<button type="button" class="tbtn sr-more">Show more <span>${(list.length - st.shown).toLocaleString()} more</span></button>` : ''}`;
     }
-    $('.sr-side', body).innerHTML = st.q ? `${st.disc.length ? `<section><h3><i data-lucide="messages-square"></i>In the forum</h3>${st.disc.map((t) => `<a class="sr-disc" href="forum/?c=${t.channelId}&t=${encodeURIComponent(t.t)}"><b>${hl(t.t)}</b><span>${esc(t.channel)} · ${t.n} message${t.n === 1 ? '' : 's'} · ${rel(t.last)}</span></a>`).join('')}</section>` : ''}
+    $('.sr-side', body).innerHTML = st.q ? `${st.disc.length ? `<section><h3><i data-lucide="messages-square"></i>In the forum</h3>${st.disc.map((t) => `<a class="sr-disc" href="forum/?c=${t.channelId}&t=${encodeURIComponent(t.t)}"><b>${/[$\\]/.test(t.t) ? phrase(t.t) : hl(t.t)}</b><span>${esc(t.channel)} · ${t.n} message${t.n === 1 ? '' : 's'} · ${rel(t.last)}</span></a>`).join('')}</section>` : ''}
       <section class="sr-create"><h3><i data-lucide="file-plus-2"></i>Missing a page?</h3><p>Anyone can start one, in LaTeX or visually. Your draft saves as you go.</p>${link(`Create “${st.q.replace(/["()*]|\b(AND|OR|NOT)\b|\w+:/g, '').trim() || st.q}”`, 'pen-line', pageUrl(st.q.replace(/["()*]|\b(AND|OR|NOT)\b|\w+:/g, '').trim() || st.q, 'new'))}</section>` : '';
     icons();
   };
@@ -177,7 +183,7 @@ export async function renderSearch(q0) {
       if (my !== seq) return;
       const have = new Set(st.hits.map((h) => h.name.toLowerCase()));
       const extra = rows.filter((r) => !isExcludedPage(r.name) && !have.has(r.name.toLowerCase())).map((r) => ({
-        name: r.name, kind: r.kind, summary: r.summary, inbound: r.inbound, fields: r.fields, aliases: [],
+        name: r.name, kind: r.kind, summary: tidy(r.summary), inbound: r.inbound, fields: r.fields, aliases: [],
         score: 40 + (r.score ?? r.rank) * 60, snippet: r.snippet, inText: r.by_words, byMeaning: r.by_meaning && !r.by_words,
       }));
       if (!extra.length) return;
@@ -191,14 +197,15 @@ export async function renderSearch(q0) {
   let timer;
   input.addEventListener('input', () => {
     clearTimeout(timer);
-    timer = setTimeout(() => { $$('.nav-search input').forEach((i) => { i.value = input.value; }); run(input.value); }, 140);
+    timer = setTimeout(() => { $$('.nav-search input', document).forEach((i) => { i.value = input.value; }); run(input.value); }, 140);
   });
   $('.sr-box', body).addEventListener('submit', (e) => {
     e.preventDefault();
+    rememberSearch(input.value);
     const h = st.hits[0];
     if (h && h.score >= 850 && !st.advanced) {
       track('search result selected', { placement: 'keyboard' });
-      location.href = pageUrl(h.name);
+      go(pageUrl(h.name));
     }
   });
   body.addEventListener('change', (e) => {
@@ -207,6 +214,7 @@ export async function renderSearch(q0) {
   body.addEventListener('click', (e) => {
     const result = e.target.closest('.sr-best, .sr-item, .sr-disc');
     if (result) {
+      rememberSearch(st.q);
       const placement = result.matches('.sr-best') ? 'best_match' : result.matches('.sr-disc') ? 'forum' : 'list';
       track('search result selected', { placement });
     }
@@ -224,7 +232,7 @@ export async function renderSearch(q0) {
       t.setAttribute('aria-expanded', String(!panel.hidden));
     } else if (t.classList.contains('sr-more')) { st.shown += SR_PAGE * 2; draw(); }
   });
-  $$('.nav-search input').forEach((i) => { i.value = q0; });
+  $$('.nav-search input', document).forEach((i) => { i.value = q0; });
   header();
   await run(q0);
 }
@@ -243,5 +251,5 @@ function snippetHtml(raw) {
     .replace(/\{[:#][^}]*\}/g, ' ').replace(/(^|\s)#+\s*/g, ' ').replace(/[*_`>|]+/g, '').replace(/\$+/g, '')
     .replace(/\\(mathbb|mathcal|mathrm|mathbf|text|operatorname)\{([^}]*)\}/g, '$2').replace(/\\[a-zA-Z]+/g, '').replace(/[{}]/g, '')
     .replace(/\s+/g, ' ').trim();
-  return `…${esc(text).replace(/⟦/g, '<mark>').replace(/⟧/g, '</mark>')}…`;
+  return `…${esc(tidy(text)).replace(/⟦/g, '<mark>').replace(/⟧/g, '</mark>')}…`;
 }

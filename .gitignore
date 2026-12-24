@@ -4,3 +4,9 @@ dist
 public/snapshot
 shots/
 *.local
+
+# Supabase CLI working files (linked project, versions)
+supabase/.temp/
+
+# Reference images (logos etc.), kept locally, not published
+design/reference/

@@ -162,7 +162,7 @@ export function ambientGraph(host, { mode = 'calm' } = {}) {
         ctx.strokeStyle = hexA(pal.plus, 0.55 * (1 - p)); ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(px(e.n), py(e.n), 5 + p * 22, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1;
         ctx.fillStyle = hexA(pal.plus, a * 0.9);
-        ctx.font = '600 13px Inter Variable, system-ui, sans-serif';
+        ctx.font = '600 13px Geist, "Inter Variable", system-ui, sans-serif';
         ctx.fillText('+', px(e.n) + 8, py(e.n) - 8 - p * 10);
       }
     }

@@ -2,20 +2,21 @@ import { busy, icons } from '../../ui/app.js';
 import { currentUser, dbEnabled, displayName, initAuth } from '../../core/db.js';
 import { cachedProfile, deleteAccount, loadProfile, saveProfile } from '../../core/profile.js';
 import { esc } from '../../core/nlab.js';
-import { $, link, setHero } from './shell.js';
-import './profile.css';
+import { $, link, visit, setHero } from './shell.js';
+import { go } from '../../core/navigate.js';
 
 // Overview and Settings are two tabs of one page: switching between them is instant (no reload),
 // and both show the saved copy of your profile at once while a fresh one loads in the background.
 export async function showProfile(initialSettings) {
   const body = $('#a-body');
   body.classList.add('loaded', 'is-search');
+  const still = visit();
   let settings = initialSettings;
   let generation = 0;
   let shown = null; // the profile currently on screen, to avoid redrawing over unsaved edits
 
-  const hero = () => {
-    setHero({ title: settings ? 'Profile settings' : 'Your profile', crumb: 'Profile', meta: '' });
+  const hero = (user, profile) => {
+    setHero({ title: settings || !user ? 'Your profile' : profile?.display_name || displayName(user) || 'nLab member', crumb: 'Profile', meta: settings || !user ? '' : esc(profile?.affiliation || user.email || '') });
   };
 
   function draw(user, profile, notice) {
@@ -28,11 +29,11 @@ export async function showProfile(initialSettings) {
   async function render() {
     const request = ++generation;
     const user = currentUser() || (await initAuth(), currentUser());
-    if (request !== generation) return;
+    if (request !== generation || !still()) return;
     if (!dbEnabled || !user) {
       hero(null, null);
       body.innerHTML = dbEnabled
-        ? '<div class="profile-empty"><p>Sign in to see your profile, drafts and publications.</p><button class="tbtn primary" type="button" data-acct="in"><i data-lucide="log-in"></i><span>Sign in</span></button></div>'
+        ? '<div class="profile-empty"><p>Your drafts, publications and settings are here once you sign in.</p><button class="tbtn primary" type="button" data-acct="in"><span>Sign in</span></button></div>'
         : '<div class="profile-empty"><p>Accounts aren’t available right now.</p></div>';
       icons();
       return;
@@ -41,12 +42,12 @@ export async function showProfile(initialSettings) {
     draw(user, cached);
     try {
       const fresh = await loadProfile(user, { fresh: true });
-      if (request !== generation || currentUser()?.id !== user.id) return;
+      if (request !== generation || !still() || currentUser()?.id !== user.id) return;
       // redraw only if something changed, and never over a settings form being edited
       const editing = settings && body.querySelector('.profile-form')?.dataset.dirty;
       if (JSON.stringify(fresh ?? null) !== shown && !editing) draw(user, fresh);
     } catch {
-      if (request !== generation || currentUser()?.id !== user.id) return;
+      if (request !== generation || !still() || currentUser()?.id !== user.id) return;
       if (cached === undefined || cached === null) {
         const notice = document.createElement('p');
         notice.className = 'profile-notice';
@@ -69,13 +70,7 @@ export async function showProfile(initialSettings) {
     const user = currentUser();
     if (user) draw(user, cachedProfile(user)); else render();
   });
-  addEventListener('popstate', () => {
-    if (!/\/profile\/?(settings\/?)?$/.test(location.pathname)) return;
-    settings = /settings\/?$/.test(location.pathname);
-    const user = currentUser();
-    if (user) draw(user, cachedProfile(user)); else render();
-  });
-  addEventListener('account-change', render);
+  addEventListener('account-change', () => { if (still()) render(); });
   await render();
 }
 
@@ -85,38 +80,14 @@ const profileNav = (settings) => `<nav class="profile-nav" aria-label="Profile">
 </nav>`;
 
 function showOverview(body, user, profile) {
-  const name = profile?.display_name || displayName(user) || 'nLab member';
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
-  const hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   body.innerHTML = `<div class="profile-layout">
     ${profileNav(false)}
-    <section class="profile-card profile-identity" aria-label="Your profile">
-      <span class="profile-initials" style="--h:${hue}" aria-hidden="true">${esc(initials)}</span>
-      <div class="profile-person">
-        <h2>${esc(name)}</h2>
-        <p class="profile-sub">${esc([user.email, profile?.affiliation].filter(Boolean).join(' · '))}</p>
-        <p class="profile-bio">${profile?.bio ? esc(profile.bio) : '<span class="profile-muted">Add a short bio in Settings: what you work on, what you’d like to write about.</span>'}</p>
-      </div>
-      <a class="tbtn" href="profile/settings/" data-tab-link><i data-lucide="pencil"></i><span>Edit profile</span></a>
-    </section>
-    <section aria-labelledby="profile-work">
-      <h2 id="profile-work">Your work</h2>
-      <div class="profile-links">
-        ${activityLink('Drafts', 'Resume your writing', 'file-text', 'write#drafts')}
-        ${activityLink('Publications', 'Open the pages you authored', 'book-open', 'write#publications')}
-        ${activityLink('Suggestions', 'Review proposed edits', 'inbox', 'suggestions/')}
-      </div>
-    </section>
+    ${profile?.bio ? `<p class="profile-bio">${esc(profile.bio)}</p>` : ''}
+    <nav class="profile-links" aria-label="Your work">
+      ${[['Drafts', 'Go on writing', 'write#drafts'], ['Publications', 'Pages you wrote', 'write#publications'], ['Suggestions', 'Edits others propose to your pages', 'suggestions/']].map(([title, text, href]) => `<a href="${href}"><b>${title}</b><span>${text}</span></a>`).join('')}
+    </nav>
   </div>`;
   icons();
-}
-
-function activityLink(title, description, icon, href) {
-  return `<a class="profile-card profile-work-link" href="${href}">
-    <i data-lucide="${icon}" aria-hidden="true"></i>
-    <span><b>${title}</b><small>${description}</small></span>
-    <i data-lucide="arrow-right" aria-hidden="true"></i>
-  </a>`;
 }
 
 function showSettings(body, user, profile, notice) {
@@ -124,25 +95,25 @@ function showSettings(body, user, profile, notice) {
     ${profileNav(true)}
     <form class="profile-form">
       <section class="profile-panel" aria-labelledby="profile-details">
-        <h2 id="profile-details">Profile details</h2>
+        <h2 id="profile-details">About you</h2>
         <label>Display name<input name="display_name" required maxlength="80" autocomplete="name"></label>
         <label><span>Affiliation <small>Optional</small></span><input name="affiliation" maxlength="120" autocomplete="organization"></label>
         <label class="profile-wide"><span>Bio <small>Optional</small></span><textarea name="bio" rows="3" maxlength="500"></textarea></label>
       </section>
       <section class="profile-panel" aria-labelledby="profile-preferences">
-        <h2 id="profile-preferences">Appearance and reading</h2>
+        <h2 id="profile-preferences">Reading</h2>
         <label>Theme<select name="theme"><option value="system">System setting</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
         <label class="profile-check"><input type="checkbox" name="focus_read"> ADHD reading by default</label>
       </section>
       <div class="profile-save">
-        <button class="tbtn primary" type="submit"><i data-lucide="check"></i><span>Save settings</span></button>
+        <button class="tbtn primary" type="submit"><span>Save</span></button>
         <p role="status"></p>
       </div>
     </form>
     <section class="profile-panel profile-account">
       <div><h2>Account</h2><p>Signed in as ${esc(user.email || displayName(user))}</p></div>
       <button class="tbtn" type="button" data-acct="out">Sign out</button>
-      <button class="tbtn profile-delete" type="button"><i data-lucide="trash-2"></i>Delete account</button>
+      <button class="tbtn profile-delete" type="button">Delete account</button>
     </section>
     <dialog class="profile-confirm" aria-labelledby="profile-confirm-title" aria-describedby="profile-confirm-description">
       <form>
@@ -227,7 +198,7 @@ function wireAccountDeletion(body, user) {
     const stop = busy(submit);
     try {
       await deleteAccount(user, field.value);
-      location.replace(new URL('./', document.baseURI));
+      go('./', { replace: true });
     } catch {
       errorMessage.textContent = 'Could not delete your account. Try again in a moment.';
       errorMessage.hidden = false;

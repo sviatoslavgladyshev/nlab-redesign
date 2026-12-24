@@ -10,4 +10,4 @@ export function hashSource(src) {
   }
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
 }
-export const TIKZ_RE = /\\begin\{(tikzcd|tikzpicture|xymatrix)\}[\s\S]*?\\end\{\1\}/g;
+export const TIKZ_RE = /\\begin\{(tikzcd|tikzpicture|xymatrix)[^}]*\}[\s\S]*?\\end\{\1\}/g;

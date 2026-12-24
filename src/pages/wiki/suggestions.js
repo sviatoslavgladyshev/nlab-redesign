@@ -6,7 +6,7 @@ import { withPageLoading } from '../../ui/page-loading.js';
 export function showSuggestions() {
   const body = $('#a-body');
   body.classList.add('loaded', 'is-search');
-  setHero({ title: 'Suggestions', meta: 'Review proposed edits to pages you authored.' });
+  setHero({ title: 'Suggestions', meta: 'Edits others propose to your pages' });
   body.innerHTML = `
     <p role="status" id="review-status"></p>
     <div id="review-list"></div>`;

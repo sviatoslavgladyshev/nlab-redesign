@@ -1,47 +1,3 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="prism">
-<head>
-<meta charset="utf-8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 3c5 6 5 14 0 26C11 17 11 9 16 3z%22 fill=%22%23193c78%22/%3E%3Cpath d=%22M4 12c7-1 13 3 12 17C9 25 4 19 4 12z%22 fill=%22%23226622%22/%3E%3Cpath d=%22M28 12c-7-1-13 3-12 17 7-4 12-10 12-17z%22 fill=%22%23a41e32%22/%3E%3C/svg%3E">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nLab</title>
-<script>(function(){var m=null;try{m=localStorage.getItem('nlab-mode')}catch(e){}if(m!=='dark'&&m!=='light')m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.mode=m})();</script>
-<link rel="stylesheet" href="/src/styles/base.css">
-<link rel="stylesheet" href="/src/styles/theme.css">
-<link rel="stylesheet" href="/src/pages/wiki/article.css">
-<link rel="stylesheet" href="/src/pages/editor/editor.css">
-<style>/* critical: no flash of unstyled content */.brand-mark{width:28px;height:28px}</style>
-<script type="speculationrules">{"prerender":[{"where":{"selector_matches":".nav-links a, .nav-write, .hero-choices a, .h-field, .cq-tile, .tabs a"},"eagerness":"moderate"}],"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
-</head>
-<body id="top" class="article-page">
-<div class="progress"></div>
-
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="nLab home">
-      <svg class="brand-mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 3c5 6 5 14 0 26C11 17 11 9 16 3z" fill="#193c78"/>
-        <path d="M4 12c7-1 13 3 12 17C9 25 4 19 4 12z" fill="#226622"/>
-        <path d="M28 12c-7-1-13 3-12 17 7-4 12-10 12-17z" fill="#a41e32"/>
-      </svg>
-      nLab
-    </a>
-    <nav class="nav-links" aria-label="Main">
-      <a href="library/"><i data-lucide="library"></i><span>Library</span></a>
-      <a href="forum/"><i data-lucide="messages-square"></i><span>Forum</span></a>
-      <a href="cqts/"><span class="nav-cqts" aria-hidden="true"></span><span>CQTS</span></a>
-    </nav>
-    <form class="nav-search" role="search">
-      <i data-lucide="search"></i>
-      <input type="search" placeholder="Search" aria-label="Search the nLab">
-      <kbd>/</kbd>
-    </form>
-    <a class="nav-write" href="write"><i data-lucide="pen-line"></i><span>Write</span></a>
-    <button class="nav-mode" type="button" aria-label="Switch between light and dark" title="Light / dark"><i data-lucide="moon"></i></button>
-    <div class="nav-account"></div>
-  </div>
-</header>
-
 <!-- Article header -->
 <section class="a-hero" hidden>
   <div class="wrap a-hero-inner">
@@ -118,7 +74,7 @@
       <button type="button" class="menu-btn" data-menu="env" aria-haspopup="menu" title="Insert a theorem-like environment"><i data-lucide="plus"></i><span>Environment</span><i data-lucide="chevron-down"></i></button>
       <button type="button" class="menu-btn" data-menu="break" aria-haspopup="menu" aria-label="Insert break"><span>Break</span><i data-lucide="chevron-down"></i></button>
       <button type="button" class="menu-btn" data-menu="insert" aria-haspopup="menu"><i data-lucide="plus"></i><span>Insert</span><i data-lucide="chevron-down"></i></button>
-      <button type="button" class="wide" data-ws="bibliography" aria-haspopup="dialog"><i data-lucide="book-open"></i><span>Bibliography</span></button>
+      <button type="button" class="wide" data-ws="bibliography" aria-haspopup="dialog" title="Bibliography" aria-label="Bibliography"><i data-lucide="book-open"></i><span>Bibliography</span></button>
     </div>
     <span class="tg-spacer"></span>
     <button type="button" class="menu-btn ws-zoom-btn" data-menu="zoom" aria-haspopup="menu" aria-label="Paper zoom"><i data-lucide="zoom-in"></i><span id="ws-zoom-label">Fit width</span><i data-lucide="chevron-down"></i></button>
@@ -207,27 +163,11 @@
       </div>
       <nav class="a-toc" id="a-toc" data-panel="toc"></nav>
       <div class="a-ctx" id="a-ctx" data-panel="ctx" hidden></div>
+      <div class="a-tools" id="a-tools" hidden>
+        <button type="button" data-act="focus-read" aria-pressed="false" title="A calmer font, wider spacing and bold word beginnings that guide the eye"><i data-lucide="book-text"></i><span>ADHD reading</span></button>
+        <button type="button" data-act="share"><i data-lucide="link"></i><span>Copy link</span></button>
+      </div>
     </div>
   </aside>
   <article class="a-body" id="a-body"></article>
 </div>
-
-<footer>
-  <div class="wrap">
-    <div class="foot-cols">
-      <div class="foot-about">
-        <a class="brand" href="./"><svg class="brand-mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c5 6 5 14 0 26C11 17 11 9 16 3z" fill="#6b8fd6"/><path d="M4 12c7-1 13 3 12 17C9 25 4 19 4 12z" fill="#5fae5f"/><path d="M28 12c-7-1-13 3-12 17 7-4 12-10 12-17z" fill="#e0606f"/></svg>nLab</a>
-        <p>The open wiki for mathematics and physics. Read it, improve it.</p>
-      </div>
-      <div><h6>Read</h6><a href="wiki/mathematics/">Mathematics</a><a href="wiki/physics/">Physics</a><a href="all">All pages</a></div>
-      <div><h6>Contribute</h6><a href="./#contribute">How to contribute</a><a href="wiki/HowTo/">HowTo</a><a href="write">Write a page</a><a href="library/?kind=s">Sandbox</a></div>
-      <div><h6>Community</h6><a href="forum/">Forum</a><a href="recent">Recent changes</a><a href="forum/?new">Start a discussion</a></div>
-      <div><h6>CQTS</h6><a href="cqts/">Overview</a><a href="cqts/#Symposium2026">Symposium 2026</a><a href="cqts/#colloquium">Colloquium</a></div>
-    </div>
-    <div class="foot-base"><span id="foot-source">Content from the nLab (via its public content mirror) and the nForum.</span><span>Redesign prototype — not the official nLab.</span></div>
-  </div>
-</footer>
-
-<script type="module" src="/src/pages/wiki/index.js"></script>
-</body>
-</html>

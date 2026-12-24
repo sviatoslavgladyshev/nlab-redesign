@@ -110,6 +110,11 @@ export async function allTopics() {
   return s.channels.flatMap((c) => c.topics.map((t) => ({ ...t, channel: c.name, channelId: c.id })));
 }
 
+// The discussions with the newest posts, without the edit announcements
+export async function latestPosts(limit = 5) {
+  return (await allTopics()).filter((t) => t.channel !== 'Latest Changes').sort((a, b) => b.last - a.last).slice(0, limit);
+}
+
 // Latest page edits (from the "Latest Changes" channel of edit announcements)
 export async function latestEdits(limit = 6) {
   const s = await snapshot();

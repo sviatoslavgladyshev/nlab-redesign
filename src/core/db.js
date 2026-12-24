@@ -2,6 +2,8 @@
 // Configured by VITE_SUPABASE_URL and VITE_SUPABASE_KEY (the *publishable* key, which is meant to be
 // public; what each visitor may read or write is decided by the row-level security rules in
 // supabase/schema.sql). Without them, everything keeps working and stays in this browser.
+import { contentHash } from '../../supabase/functions/_shared/nlab-web.js';
+
 const URL_ = import.meta.env.VITE_SUPABASE_URL || '';
 const KEY = import.meta.env.VITE_SUPABASE_KEY || '';
 export const dbEnabled = !!(URL_ && KEY);
@@ -113,6 +115,22 @@ export const embedPage = (name) => fetch(`${URL_}/functions/v1/search`, {
   body: JSON.stringify({ embed: name }),
   keepalive: true,
 }).catch(() => {});
+// Publish an edit to an nLab page on ncatlab.org itself (supabase/functions/nlab-publish), saved there under
+// the author's name through the nLab's own edit form. Off unless the build sets VITE_NLAB_PUBLISH=1.
+// Answers { status: 'saved' | 'conflict' | 'locked' | 'rejected' | 'missing' | 'off' | …, … } (see the function).
+export const nlabPublishEnabled = dbEnabled && import.meta.env.VITE_NLAB_PUBLISH === '1';
+export async function publishToNlab({ name, content, original, announcement = '', note = '', requestId }) {
+  const c = await db();
+  const token = (await c.auth.getSession()).data.session?.access_token;
+  if (!token) throw new Error('Please sign in to publish.');
+  const res = await fetch(`${URL_}/functions/v1/nlab-publish`, {
+    method: 'POST',
+    headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, content, base_hash: await contentHash(name, original), announcement, note, request_id: requestId }),
+  });
+  const data = await res.json().catch(() => ({ error: `The publishing service answered HTTP ${res.status}.` }));
+  return { httpStatus: res.status, ...data };
+}
 export const suggestEdit = (name, source, note, original) =>
   rpc('suggest_edit', { p_name: name, p_source: source, p_note: note, p_base_source: original });
 export const ownsPage = (name) => rpc('owns_page', { p_name: name });

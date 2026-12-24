@@ -1,11 +1,13 @@
 // nLab redesign — shared behaviour (icons, reveal, nav, search, hero diagram)
 import '../styles/base.css';
 import '../styles/theme.css';
-import '../styles/simple.css'; // plain, app-like style for every page but CQTS
-import { attachSuggest } from './suggest.js';
+import '../styles/science.css'; // scientific style for every page but CQTS
+import '../styles/quiet.css'; // the home page's style on every page: headers, lists, buttons, footer
+import '../styles/nav-pill.css'; // the top bar shrinks into a pill on scroll
+import { attachSuggest, START } from './suggest.js';
 import { dbEnabled, subscribe } from '../core/db.js';
 import './account.js';
-import { track } from '../core/analytics.js';
+import { go } from '../core/navigate.js';
 import {
   createIcons, Search, ArrowRight, ArrowUpRight, Sigma, Atom, Lightbulb, BookOpen, BookMarked, PenLine, Quote,
   MessagesSquare, Sparkles, Shuffle, History, Server, Palette, Radio, Calendar, FileText, Presentation,
@@ -47,7 +49,6 @@ export function busy(btn) {
   return () => { btn.innerHTML = html; btn.disabled = false; btn.classList.remove('is-busy'); btn.removeAttribute('aria-busy'); btn.style.minWidth = ''; };
 }
 icons();
-track('$pageview');
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -57,7 +58,6 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const io = new IntersectionObserver((entries) => {
   entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
 }, { threshold: 0.12, rootMargin: '0px 0px -5% 0px' });
-$$('.reveal').forEach((el) => io.observe(el));
 
 /* ---------- Nav state + reading progress ---------- */
 const nav = document.querySelector('.nav');
@@ -70,28 +70,35 @@ const onScroll = () => {
     ticking = false;
     const max = document.documentElement.scrollHeight - innerHeight;
     if (progress) progress.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-    nav?.classList.toggle('scrolled', scrollY > 8);
+    if (nav && scrollY > 40) nav.classList.add('scrolled'); else if (scrollY < 12) nav?.classList.remove('scrolled');
   });
 };
 addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
+/* How far the top bar draws in when scrolled: each side moves by --bar-shift (styles/nav-pill.css) */
+const BAR_SMALL = 640, bar = nav?.querySelector('.wrap');
+if (bar) new ResizeObserver(() => nav.style.setProperty('--bar-shift', `${innerWidth > 860 ? Math.max(0, bar.offsetWidth - BAR_SMALL) / 2 : 0}px`)).observe(bar);
+
 /* ---------- Search (any search form on the page) ---------- */
-$$('form[role="search"]').forEach(attachSuggest);
-$$('form[role="search"]').forEach((f) => f.addEventListener('submit', (e) => {
+attachSuggest(document.querySelector('.nav-search'), { start: START }); // the home page sets up its own large field
+const searchForms = (root) => $$('form[role="search"]', root).forEach((f) => f.addEventListener('submit', (e) => {
   e.preventDefault();
   const q = f.querySelector('input').value.trim();
-  if (q) location.href = `search?q=${encodeURIComponent(q)}`;
+  if (q) go(`search?q=${encodeURIComponent(q)}`);
 }));
+searchForms(nav);
 addEventListener('keydown', (e) => {
-  if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && !/input|textarea/i.test(document.activeElement?.tagName)) {
+  if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && !/input|textarea|select/i.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable) {
     e.preventDefault();
-    (document.querySelector('.big-search input') || document.querySelector('.nav-search input'))?.focus();
+    // focusing opens the search menu; on the home page it is the large field's, unless that is scrolled away
+    const large = document.querySelector('.big-search'), inBar = document.querySelector('.nav-search');
+    (large && (!inBar?.checkVisibility({ visibilityProperty: true }) || large.getBoundingClientRect().top > 60) ? large : inBar)?.querySelector('input').focus({ preventScroll: true });
   }
 });
 
 /* ---------- Plates gallery arrows ---------- */
-$$('[data-plates]').forEach((wrap) => {
+const plates = (root) => $$('[data-plates]', root).forEach((wrap) => {
   const track = wrap.querySelector('.plates');
   const [prev, next] = $$('.plates-nav button', wrap);
   if (!track || !prev || !next) return;
@@ -214,7 +221,7 @@ function conceptDiagram(canvas) {
   canvas.addEventListener('click', () => {
     if (hover < 0) return;
     const page = nodes[hover].label.replace(/∞/g, 'infinity'); // nLab spells ∞ as "infinity" in page names
-    location.href = `wiki/${encodeURIComponent(page).replace(/%20/g, '+')}`;
+    go(`wiki/${encodeURIComponent(page).replace(/%20/g, '+')}`);
   });
   new IntersectionObserver(([e]) => {
     const was = running; running = e.isIntersecting;
@@ -223,11 +230,9 @@ function conceptDiagram(canvas) {
   document.fonts?.ready.then(() => { if (!running) draw(); });
   draw();
 }
-const diagram = document.querySelector('canvas.kgraph');
-if (diagram) conceptDiagram(diagram);
 
 /* ---------- Graph paper that answers the pointer (the light itself eases in CSS) ---------- */
-$$('.h-dark, .updates').forEach((el) => el.addEventListener('pointermove', (e) => {
+const paper = (root) => $$('.h-dark, .updates', root).forEach((el) => el.addEventListener('pointermove', (e) => {
   const r = el.getBoundingClientRect();
   el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`);
 }));
@@ -237,7 +242,7 @@ $$('.h-dark, .updates').forEach((el) => el.addEventListener('pointermove', (e) =
    to VITE_UPDATES_ENDPOINT (a Buttondown / Mailchimp / Formspree form URL) if that is set instead.
    With neither, the sign-up is kept in this browser so the flow can be tried. */
 const UPDATES_ENDPOINT = import.meta.env.VITE_UPDATES_ENDPOINT || '';
-$$('form.signup').forEach((f) => {
+const signup = (root) => $$('form.signup', root).forEach((f) => {
   const email = f.querySelector('input[type="email"]');
   const note = f.querySelector('.signup-note');
   if (!UPDATES_ENDPOINT && !dbEnabled) note.textContent = 'Prototype: sign-ups are kept in this browser until a mailing list is connected.';
@@ -277,14 +282,11 @@ $$('form.signup').forEach((f) => {
   });
 });
 
-/* Top bar: mark the current section */
-{
-  const base = new URL(document.baseURI).pathname;
-  const here = location.pathname.startsWith(base) ? location.pathname.slice(base.length) : location.pathname;
-  $$('.nav-links a').forEach((a) => {
-    const href = a.getAttribute('href').replace(/\/$/, '');
-    if (href && (here === href || here.startsWith(`${href}/`))) a.setAttribute('aria-current', 'page');
-  });
+/* Everything above that a view needs in its own markup; the router calls it once for each */
+export function prepare(root) {
+  $$('.reveal', root).forEach((el) => io.observe(el));
+  $$('canvas.kgraph', root).forEach(conceptDiagram);
+  for (const part of [searchForms, plates, paper, signup]) part(root);
 }
 
 /* In-page links (#section): with a <base> element they would otherwise resolve against the site root */
@@ -362,7 +364,7 @@ document.addEventListener('click', (e) => {
     document.body.append(sheet);
     const form = sheet.querySelector('form');
     attachSuggest(form);
-    form.addEventListener('submit', (e) => { e.preventDefault(); const q = form.querySelector('input').value.trim(); if (q) location.href = `search?q=${encodeURIComponent(q)}`; });
+    form.addEventListener('submit', (e) => { e.preventDefault(); const q = form.querySelector('input').value.trim(); if (q) go(`search?q=${encodeURIComponent(q)}`); });
     const open = (on) => {
       sheet.hidden = !on;
       burger.setAttribute('aria-expanded', String(on));
@@ -378,6 +380,3 @@ document.addEventListener('click', (e) => {
     icons();
   }
 }
-
-/* Styles are in place: show the page (see the inline style in each page's <head>) */
-document.documentElement.classList.add('ready');

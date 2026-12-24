@@ -33,8 +33,8 @@ body:is(.article-page, .library-page, .forum-page) > footer { margin-block-start
   --rule: #e3e5e8;
   --red: #1d4f91; --blue: #1d4f91; --green: #2a7a3b; --gold: #9a6a00;
   --red-soft: #dce6f5; --blue-soft: #dce6f5; --green-soft: #d9eedb;
-  --display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
-  --font: 'Inter Variable', Roboto, Arial, sans-serif;
+  --display: 'Geist', 'Inter Variable', Roboto, Arial, sans-serif;
+  --font: 'Geist', 'Inter Variable', Roboto, Arial, sans-serif;
   --serif: var(--font);
   --mono: 'Roboto Mono', ui-monospace, Menlo, monospace;
   --radius: 28px;
@@ -154,7 +154,7 @@ body:is(.article-page, .library-page, .forum-page) > footer { margin-block-start
 .proto-note { display: none; }
 
 /* ===================== Shared components ===================== */
-:root { --ui: 'Inter Variable', Roboto, Arial, sans-serif; --text: 'Source Serif 4 Variable', 'Iowan Old Style', Georgia, serif;
+:root { --ui: 'Geist', 'Inter Variable', Roboto, Arial, sans-serif; --text: 'Geist', 'Inter Variable', Roboto, Arial, sans-serif;
   --cm-heading: #1d4f91; --cm-math-delim: #2a7a3b; --cm-math: #23602f; --cm-command: #a8253b; --cm-op: #6b7280; --cm-link: #1d4f91; --cm-code: #6b4ea0; --cm-meta: #8a9099; }
 .tbtn {
   all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
@@ -197,9 +197,22 @@ form.has-suggest { position: relative; }
 .suggest a { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 9px; font: 14.5px var(--ui); color: var(--ink-2); }
 .suggest a b { color: var(--ink); font-weight: 650; }
 .suggest a[aria-selected="true"], .suggest a:hover { background: var(--tonal); color: var(--on-tonal); }
-.suggest .sg-ic { width: 20px; text-align: center; color: var(--faint); font-family: var(--text); }
-.suggest .sg-new { color: var(--primary); font-weight: 600; }
-.nav-search .suggest { min-width: 320px; right: auto; }
+/* the bar's and the home page's field: one plain list right below, which opens in place and moves nothing */
+:is(.big-search, .nav-search) .suggest { box-sizing: border-box; padding: 6px; border-radius: 20px; box-shadow: 0 16px 44px -10px rgba(20, 40, 80, .22); animation: sg-in .14s ease-out; }
+@keyframes sg-in { from { opacity: 0; } }
+.big-search .suggest { top: calc(100% + 8px); }
+.nav-search .suggest { top: calc(100% + 14px); left: auto; right: 0; width: 320px; }
+:is(.big-search, .nav-search) .suggest a { gap: 12px; padding: 8px 14px; border-radius: 14px; font-size: 15px; line-height: 20px; color: var(--ink); }
+:is(.big-search, .nav-search) .suggest a:is(:hover, [aria-selected="true"]) { background: var(--paper-2); color: var(--ink); }
+/* a recent search can be removed */
+.suggest .sg-row { position: relative; }
+.suggest .sg-row:has(.sg-x) a { padding-right: 44px !important; }
+html[data-theme] body .suggest button.sg-x { all: unset; position: absolute; right: 6px; top: 50%; display: grid; place-items: center; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; background: none !important; cursor: pointer; opacity: 0; }
+html[data-theme] body .suggest .sg-row:hover button.sg-x { opacity: 1; }
+html[data-theme] body .suggest .sg-x:hover svg { color: var(--ink); }
+@media (hover: none) { html[data-theme] body .suggest button.sg-x { opacity: 1; } }
+.suggest svg { flex: none; width: 16px; height: 16px; color: var(--muted); transform: none; }
+.suggest a > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* CodeMirror (editor, formula box, forum composer, home demo) */
 .cm-editor { font-size: 13.5px; background: var(--surface, #fff); }
@@ -228,17 +241,6 @@ form.has-suggest { position: relative; }
 /* ===================== Motion ===================== */
 /* One motion language across the site: opacity-first transitions with a shared pace. */
 :root { --motion-ease: cubic-bezier(.22, .61, .36, 1); --motion-fast: .18s; --motion-base: .34s; --motion-slow: .58s; }
-/* Page-to-page: cross-document view transitions (the nav stays put, content cross-fades) */
-@view-transition { navigation: auto; }
-.nav { view-transition-name: site-nav; }
-::view-transition-old(root) { animation: vt-out var(--motion-base) var(--motion-ease) both; }
-::view-transition-new(root) { animation: vt-in var(--motion-slow) var(--motion-ease) both; }
-::view-transition-group(site-nav) { animation-duration: 0s; }
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; } }
-/* Browsers without view transitions: a gentle fade-in on load */
-main, .a-hero, .a-layout, .f-head, .f-layout, .page-head { animation: page-in var(--motion-slow) var(--motion-ease) both; }
-.a-layout, .f-layout { animation-delay: .05s; }
 @keyframes page-in { from { opacity: 0; } }
 html { scroll-behavior: smooth; }
 /* Sections reveal softly while scrolling */
@@ -253,7 +255,6 @@ a, button, .tbtn, .chip-btn, .topic, .mission, .s-item { transition-timing-funct
 .ws-visual, .ws-latex { animation: page-in var(--motion-fast) var(--motion-ease) both; }
 dialog.modal[open] { animation: ws-in var(--motion-base) var(--motion-ease) both; }
 @media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
@@ -477,7 +478,7 @@ body.sheet-open { overflow: hidden; }
 .nav-links a:not([aria-current]) .nav-cqts { opacity: .85; }
 .nav-links a[aria-current] .nav-cqts, .ns-links a[aria-current] .nav-cqts { -webkit-mask: none; mask: none; background: url('/brand/cqts-mark-96.png') center / contain no-repeat; }
 html[data-mode="dark"] .nav-links a[aria-current] .nav-cqts { background-color: #fff; border-radius: 5px; }
-.cqts-page .nav-links a[href="cqts/"] .nav-cqts { -webkit-mask: none; mask: none; background: url("/brand/cqts-mark-96.png") center / contain no-repeat; opacity: 1; }
+.center-page .nav-links a[href="cqts/"] .nav-cqts { -webkit-mask: none; mask: none; background: url("/brand/cqts-mark-96.png") center / contain no-repeat; opacity: 1; }
 
 /* ===================== Scroll animations =====================
    Scroll-driven (no JavaScript, no layout shift): things rise, fade and settle in as they enter the
@@ -536,10 +537,16 @@ html[data-mode="dark"] .nav-links a[aria-current] .nav-cqts { background-color: 
 html[data-mode="dark"] .tbtn.primary.is-busy { color: #000; }
 html[data-mode="dark"] .big-search button { background: var(--primary) !important; color: #0f1218 !important; border-color: transparent !important; }
 
-/* Dark mode: the CQTS mark keeps its exact colours (violet and blue), with no patch or outline;
-   inside CQTS its button is white with violet text, so the mark sits on white as in the logo */
-html[data-mode="dark"] :is(.nav-links, .ns-links) a[aria-current] .nav-cqts,
-html[data-mode="dark"] .cqts-page .nav-links a[href="cqts/"] .nav-cqts {
-  background: url('/brand/cqts-mark-96.png') center / contain no-repeat; border-radius: 0; opacity: 1;
-}
-html[data-mode="dark"][data-theme] .cqts-page :is(.nav-links, .ns-links) a[aria-current] { background: #fff; color: #57068c; }
+/* ===================== Page colours ===================== */
+/* Each part of the site takes one of the logo's three colours (data-tone on <html>): the library and the page index are
+   green, the forum and recent changes red, everything else blue. ui/sky.js has the matching light. */
+html[data-theme][data-tone="green"] { --primary: #226622; --primary-hover: #184d18; --tonal: #e0f0e0; --on-tonal: #0c2b10; --link: #226622; }
+html[data-theme][data-tone="red"] { --primary: #a41e32; --primary-hover: #821526; --tonal: #f9e2e5; --on-tonal: #3d0a12; --link: #a41e32; }
+html[data-theme][data-tone="violet"] { --primary: #57068c; --primary-hover: #3d0463; --tonal: #efe6fb; --on-tonal: #2a0545; --link: #57068c; }
+html[data-theme][data-mode="dark"][data-tone="violet"] { --primary: #c9a6f5; --primary-hover: #dcc4fa; --tonal: #252525; --on-tonal: #f5f5f5; --link: #c9a6f5; }
+html[data-theme][data-mode="dark"][data-tone="green"] { --primary: #8fd694; --primary-hover: #aee5b2; --tonal: #252525; --on-tonal: #f5f5f5; --link: #8fd694; }
+html[data-theme][data-mode="dark"][data-tone="red"] { --primary: #ff9ba6; --primary-hover: #ffb9c0; --tonal: #252525; --on-tonal: #f5f5f5; --link: #ff9ba6; }
+/* the logo's own colours are too dark for a black page */
+html[data-mode="dark"] .brand-mark path[fill="#226622"] { fill: #4caf55; }
+html[data-mode="dark"] .brand-mark path[fill="#a41e32"] { fill: #e5566b; }
+html[data-mode="dark"] .brand-mark path[fill="#193c78"] { fill: #6a97ec; }

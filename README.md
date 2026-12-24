@@ -11,6 +11,9 @@ npm run dev          # http://localhost:5173
 npm run build:pages  # refresh the page index + forum snapshot, then build into dist/
 ```
 
+**Working on the interface?** Start with the [frontend guide](src/README.md): where everything is, how styles work,
+and step-by-step recipes.
+
 ## What's in it
 
 - **Every nLab page** (≈ 20 800) renders in this UI: sources are loaded from the nLab's public content mirror
@@ -29,8 +32,8 @@ npm run build:pages  # refresh the page index + forum snapshot, then build into 
 - **Recent changes** from the forum's edit announcements, with authors and summaries.
 - **Updates sign-up** — posts to `VITE_UPDATES_ENDPOINT` (any mailing-list form endpoint); without one it is a local demo.
 
-- **Library** (`/library`) — every page filterable by kind (concepts, theorems, people, references), field and subject, sorted by how often pages are linked; authors placed in fields by the pages that cite them.
-- **CQTS** (`/cqts/…`) — home page with the center's logo and an animated braid, and one page per section (research, people, Symposium 2026, materials, activities, colloquium, events, get involved, archive). **Materials** collects 200+ talks with slides, videos and papers from the center's nLab record.
+- **Library** (`/library`) — every page filterable by kind (concepts, theorems, people, references), field and subject, sorted by how often pages are linked; authors placed in fields by the pages that cite them. A switch in the header turns the list (*List*) into books on shelves (*Books*); a book opens and the article is read inside it.
+- **CQTS** (`/cqts/…`) — three pages: *Research*, with a quantum computer that opens up as you scroll; *People*, each with their own page; and *Talks*, a calendar of 200+ talks with slides, videos and papers from the center's nLab record.
 - **Reading** — light/dark mode (remembers your choice, follows the system), and *ADHD reading* on articles (Lexend, wider spacing, bold word beginnings), with a short introduction on first use.
 - **Diagrams** — the nLab's TikZ diagrams are pre-rendered at build time (`scripts/tikz-snapshot.mjs`).
 
@@ -97,14 +100,26 @@ Set up once:
 
 Re-run step 3 to pick up new nLab pages; pages edited on the site are never overwritten.
 
+### In step with ncatlab.org
+
+- **From the nLab**: once `supabase/sync.sql` and the functions `nlab-live-sync` and `nlab-mirror-sync` are installed, the
+  database reads the nLab's feed of changes every minute and the public mirror every 15 minutes.
+- **To the nLab**: `supabase/publish.sql` and the function `nlab-publish` save an edit through the nLab's own form. As agreed
+  with the nLab team, only pages whose name starts with "Sandbox" can be published. **It is switched off** until the secret
+  `NLAB_URL` is set and the site is built with `VITE_NLAB_PUBLISH=1`.
+
+The whole arrangement, how to test it and how to turn it on: [docs/backend-sync-plan.md](docs/backend-sync-plan.md).
+
 ## Code layout
 
 ```
-index.html, wiki/, library/, forum/, cqts/   HTML entry points (one per section)
+index.html       the one HTML page: top bar, footer and an empty place for the content
 src/
+  main.js        starts the site; router.js shows the right view for the address, without reloading
   core/          data and logic, no UI
     nlab.js            the content mirror: page index, sources, names, URLs
     markup.js          nLab source → HTML (Markdown, itex/KaTeX, includes, theorems, TikZ)
+    tex.js             formulas: makes nLab LaTeX safe for KaTeX, so raw code is never shown
     search-engine.js   search index, query language and ranking
     forum-data.js      forum snapshot and live nForum (Zulip) API
     db.js              the site's database (Supabase): accounts, drafts, updates list, content, smart search
@@ -112,11 +127,12 @@ src/
     hash.js
   ui/            shared interface
     app.js             site shell: icons, nav, dark mode, mobile menu, sign-up (every page imports it)
+    sky.js, drift.js (header light and symbols), field-art.js (3D models), back.js (back links)
     account.js, suggest.js (search suggestions), preview.js (page-preview cards), codemirror.js
   styles/        base.css (layout, typography), theme.css (colours, dark mode, ADHD reading, mobile, scroll animations)
-  pages/         one folder per section: its entry script and its own CSS
-    home/              index.js, home.css, knowledge-graph.js (the 3D hero)
-    wiki/              index.js (router) → article.js, render.js, reading.js, search.js, recent.js,
+  pages/         one folder per view: view.html, its script and its own CSS
+    home/              index.js, home.css
+    wiki/              index.js (picks the module) → article.js, render.js, reading.js, search.js, recent.js,
                        all-pages.js, write.js, templates.js, shell.js (shared helpers), article.css
     editor/            editor.js (workspace), visual.js (visual mode), editor.css — loaded only when editing
     library/, forum/, cqts/
@@ -132,7 +148,8 @@ scripts/         build-time generators (run by npm scripts)
   db-embed.mjs         computes page embeddings (gte-small) for smart search
   og-articles.mjs      link-preview images for the most-linked articles (needs Chrome; `npm run og`)
 supabase/        schema.sql (accounts, drafts, updates), content.sql (pages + backend functions),
-                 rag.sql (embeddings, smart search), functions/search (Edge Function), email/ (templates)
+                 rag.sql (embeddings, smart search), sync.sql and publish.sql (the nLab, both ways), functions/ (Edge
+                 Functions), email/ (templates)
 public/          static files: images, brand, og/ previews, snapshot/ (generated, not committed)
 ```
 
