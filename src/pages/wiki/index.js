@@ -1,6 +1,8 @@
 // The wiki app: articles, search, recent changes, all pages and the Write page, all at clean URLs
 // (wiki/<Name>/, search?q=…, recent, all, write). It is also the site's 404 page, so it handles every
 // unknown path and old .html links.
+import { show as showSymbols } from '../../ui/sky.js';
+import { symbolsIn } from '../../ui/symbols.js';
 import { icons } from '../../ui/app.js';
 import { withPageLoading } from '../../ui/page-loading.js';
 import { esc, pageUrl, displayTitle } from '../../core/nlab.js';
@@ -20,6 +22,7 @@ export { default as html } from './view.html?raw';
 export const css = article + editor + profile;
 
 function showError(name, err) {
+  showSymbols(symbolsIn(''));
   setHero({ title: name || 'Something went wrong', meta: 'This page could not be loaded.' });
   $('#a-body').innerHTML = `<div class="a-empty"><p class="lead">${esc(err.message || String(err))}</p><p class="mt-s">${link('Back to the home page', 'arrow-left', './')}</p></div>`;
   icons();

@@ -135,7 +135,7 @@ html[data-theme] body:not(.cqts-page) .h-write code { background: var(--surface)
 html[data-theme] body:not(.cqts-page) .h-write-points li { color: var(--ink-2); }
 html[data-theme] body:not(.cqts-page) .h-write-points b { color: var(--ink); }
 html[data-theme] body:not(.cqts-page) .h-write-points svg { border-radius: 4px; background: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--primary); }
-html[data-theme] body:not(.cqts-page) .h-write-cta .tbtn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+html[data-theme] body:not(.cqts-page) .h-write-cta .tbtn.primary { background: var(--primary); border-color: var(--primary); color: var(--paper); }
 html[data-theme] body:not(.cqts-page) .tbtn.ghost-dark { color: var(--ink); border-color: var(--outline); background: var(--surface); }
 html[data-theme] body:not(.cqts-page) .tbtn.ghost-dark:hover { background: var(--paper); }
 html[data-theme] body:not(.cqts-page) .h-try { transform: none; box-shadow: none; border: 1px solid var(--outline); }

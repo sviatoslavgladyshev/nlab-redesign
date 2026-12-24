@@ -35,13 +35,20 @@ const pushLater = (name) => {
   pending.set(name, setTimeout(() => {
     pending.delete(name);
     const d = local.get(name);
-    queueWrite(name, () => d ? saveDraft(name, d) : deleteDraft(name)).catch(() => { /* stays local; synced on next sign-in */ });
+    queueWrite(name, () => d ? store(name, d) : deleteDraft(name)).catch(() => { /* stays local; synced on next sign-in */ });
   }, 1500));
 };
 
+// `synced` remembers which version the database has: a draft that is then missing there was finished or deleted on another device
+async function store(name, d) {
+  await saveDraft(name, d);
+  const now = local.get(name);
+  if (now) local.set(name, { ...now, synced: d.savedAt });
+}
+
 export const drafts = {
   get: (name) => local.get(name),
-  set(name, d) { const ok = local.set(name, d); pushLater(name); return ok; },
+  set(name, d) { const ok = local.set(name, { ...d, synced: local.get(name)?.synced }); pushLater(name); return ok; },
   clear(name) { local.clear(name); pushLater(name); },
   async remove(name) {
     const user = currentUser();
@@ -75,11 +82,12 @@ async function sync() {
     for (const [name, r] of remote) {
       if (removing.has(name)) continue;
       const l = local.get(name);
-      if (!l || l.savedAt < r.savedAt) local.set(name, { source: r.source, savedAt: r.savedAt, isNew: r.isNew });
+      if (!l || l.savedAt < r.savedAt) local.set(name, { source: r.source, savedAt: r.savedAt, isNew: r.isNew, synced: r.savedAt });
     }
+    for (const l of local.all()) if (!remote.has(l.name) && l.synced && l.savedAt <= l.synced && !removing.has(l.name)) local.clear(l.name);
     dispatchEvent(new CustomEvent('drafts-synced'));
     await Promise.all(local.all().filter((l) => !removing.has(l.name) && (!remote.has(l.name) || remote.get(l.name).savedAt < l.savedAt))
-      .map((l) => queueWrite(l.name, () => currentUser()?.id === userId && saveDraft(l.name, l))));
+      .map((l) => queueWrite(l.name, () => currentUser()?.id === userId && store(l.name, l))));
   } catch { /* offline or not set up yet: drafts stay in this browser */ }
 }
 addEventListener('account-change', sync);

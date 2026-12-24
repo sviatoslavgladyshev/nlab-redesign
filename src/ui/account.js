@@ -7,10 +7,11 @@ import { auth as forumAuth, signIn as forumSignIn, signOut as forumSignOut } fro
 import { dbEnabled, currentUser, displayName, initAuth, signUp, signIn, signOut, resetPassword } from '../core/db.js';
 import { drafts } from '../core/drafts.js';
 import { applyProfilePreferences, cachedProfile, loadProfile } from '../core/profile.js';
-import { esc, FORUM } from '../core/nlab.js';
+import { esc, FORUM, pageUrl, displayTitle } from '../core/nlab.js';
+import { recentPages } from '../core/recent-pages.js';
+import { face, initials } from './face.js';
 import { icons, busy } from './app.js';
 
-const initials = (n) => n.split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 const changed = () => dispatchEvent(new CustomEvent('account-change'));
 
 function makeDialog(html, onReady) {
@@ -136,46 +137,43 @@ export function openAccount(which = 'in') {
 }
 
 /* ---------- top bar ---------- */
+let known = '';
+const refreshed = () => { const now = JSON.stringify([recentPages().slice(0, 3), drafts.list().length]); if (now !== known) render(); };
 function render() {
   const slot = document.querySelector('.nav-account');
   if (!slot) return;
   const site = dbEnabled ? currentUser() : null;
   const who = site ? { name: cachedProfile(site)?.display_name || displayName(site), email: site.email } : !dbEnabled ? forumAuth.get() : null;
-  const dark = document.documentElement.dataset.mode === 'dark';
-  const mode = `<button type="button" data-mode-switch>${dark ? 'Light' : 'Dark'} mode</button>`;
-  if (!who) {
-    slot.innerHTML = `<details class="acct-menu">
-      <summary aria-label="Menu: sign in, appearance" title="Menu"><span class="av is-guest"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span></summary>
+  const dark = document.documentElement.dataset.mode === 'dark', n = drafts.list().length, read = recentPages().slice(0, 3);
+  known = JSON.stringify([read, n]);
+  const icon = (name) => `<i data-lucide="${name}"></i>`;
+  const row = (href, sign, label, note, extra = '') => `<a class="ap-row" href="${href}">${icon(sign)}<span><b>${label}</b><small>${note}</small></span>${extra}</a>`;
+  const write = row('write#drafts', 'pencil', site ? 'Drafts & pages' : 'Drafts', n ? `${n} unfinished` : 'What you start is kept here', '');
+  const last = read.length ? `<p class="ap-head">Read last</p>${read.map((p) => `<a class="ap-page" href="${esc(pageUrl(p))}">${icon('clock')}<span>${esc(displayTitle(p))}</span></a>`).join('')}` : '';
+  const mode = `<div class="ap-mode" role="group" aria-label="Appearance"><button type="button" ${dark ? 'data-mode-switch' : ''} aria-pressed="${!dark}">${icon('sun')}Light</button><button type="button" ${dark ? '' : 'data-mode-switch'} aria-pressed="${dark}">${icon('moon')}Dark</button></div>`;
+  const open = !!slot.querySelector('.acct-menu[open]');
+  slot.innerHTML = `<details class="acct-menu"${open ? ' open' : ''}>
+      ${who ? `<summary aria-label="Your account" title="Your account"><span class="av" style="--s:34px">${esc(initials(who.name))}</span></summary>`
+    : `<summary aria-label="Menu: sign in, drafts, appearance" title="Menu"><span class="av is-guest"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span></summary>`}
       <div class="acct-pop">
-        <button type="button" data-acct="in">Sign in</button>
-        <button type="button" data-acct="up">Create account</button>
-        <hr>
-        <a href="write#drafts">Drafts</a>
+        ${who ? `<div class="ap-who">${face(who.name)}<p><b>${esc(who.name)}</b><span>${esc(who.email)}</span></p></div>`
+    : `<div class="ap-guest"><b>Your nLab</b><p>Sign in to keep drafts on every device and publish under your name.</p><div><button type="button" class="ap-in" data-acct="in">Sign in</button><button type="button" class="ap-up" data-acct="up">Create account</button></div></div>`}
+        ${site ? row('profile/', 'user', 'Profile', 'Your name and your pages') : ''}
+        ${write}
+        ${site ? row('suggestions/', 'inbox', 'Suggestions', 'Changes others propose to you') : ''}
+        ${last}
         ${mode}
+        ${who ? `<button type="button" class="ap-out" data-acct="out">${icon('log-out')}Sign out</button>` : ''}
       </div>
     </details>`;
-    return;
-  }
-  const n = drafts.list().length;
-  slot.innerHTML = `<details class="acct-menu">
-      <summary aria-label="Account"><span class="av" style="--s:34px">${esc(initials(who.name))}</span></summary>
-      <div class="acct-pop">
-        <p class="acct-who"><b>${esc(who.name)}</b><span>${esc(who.email)}</span></p>
-        ${site ? '<a href="profile/">Profile</a>' : ''}
-        <a href="write#drafts">Drafts &amp; publications${n ? ` <em>${n}</em>` : ''}</a>
-        <a href="suggestions/">Suggestions</a>
-        <hr>
-        ${mode}
-        <button type="button" data-acct="out">Sign out</button>
-      </div>
-    </details>`;
+  icons();
 }
 
 // the menu closes when something in it is chosen, on a click elsewhere, and on Esc
 const closeMenu = () => document.querySelector('.acct-menu[open]')?.removeAttribute('open');
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-mode-switch]')) document.querySelector('.nav-mode')?.click(); // light/dark itself lives in ui/app.js
-  if (!e.target.closest('.acct-menu') || e.target.closest('.acct-pop a, .acct-pop button')) closeMenu();
+  if (!e.target.closest('.acct-menu') || e.target.closest('.acct-pop a, .acct-pop button:not(.ap-mode button)')) closeMenu();
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !document.querySelector('.acct-menu[open]')) return;
@@ -202,5 +200,7 @@ addEventListener('account-change', async () => {
   } catch { /* The menu can use the sign-in name until profiles are available. */ }
 });
 addEventListener('drafts-synced', render);
-render();
+// what was read and written since the last time is there when the menu opens
+document.addEventListener('pointerdown', (e) => { if (e.target.closest('.acct-menu:not([open]) summary')) refreshed(); });
+queueMicrotask(render); // app.js, which draws the icons, is evaluated right after this file
 initAuth().catch(() => {});

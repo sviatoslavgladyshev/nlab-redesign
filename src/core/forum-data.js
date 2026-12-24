@@ -104,6 +104,13 @@ export async function post(channelId, topic, content) {
   return r.id;
 }
 
+// A reaction to a message, given or taken back
+export const REACTIONS = [['👍', '1f44d', '+1', 'Agree'], ['❤️', '2764', 'heart', 'Thank you'], ['🎉', '1f389', 'tada', 'Congratulations'], ['💡', '1f4a1', 'light_bulb', 'Good idea'], ['🤔', '1f914', 'thinking', 'Not sure'], ['💯', '1f4af', '100', 'Exactly']];
+export async function react(messageId, code, name, on) {
+  await api(`messages/${messageId}/reactions${on ? '' : `?${new URLSearchParams({ emoji_name: name, emoji_code: code, reaction_type: 'unicode_emoji' })}`}`, on
+    ? { method: 'POST', params: { emoji_name: name, emoji_code: code, reaction_type: 'unicode_emoji' } } : { method: 'DELETE' });
+}
+
 // All topics, newest first, for search / "Discuss this page"
 export async function allTopics() {
   const s = await snapshot();

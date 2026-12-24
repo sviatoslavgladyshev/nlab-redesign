@@ -39,8 +39,16 @@ html[data-theme] body .nav i[data-lucide] { display: inline-block; flex: none; w
 html[data-theme] body .nav .nav-account { min-width: 38px; min-height: 38px; }
 html[data-theme] body .nav .brand { gap: 8px; font-size: 20px; font-weight: 600; letter-spacing: -.03em; }
 html[data-theme] body .nav .brand-mark { width: 25px; height: 24px; }
-html[data-theme] body .nav .nav-write { height: 38px; min-height: 0; gap: 7px; padding: 0 17px 0 14px; border-radius: 999px; font: 550 14px var(--ui); box-shadow: none; transition: background-color .6s; }
-html[data-theme] body .nav .nav-write svg { width: 16px; height: 16px; }
+/* Write: ink; under the pointer the pen writes */
+html[data-theme] body:not(#_) .nav .nav-write { position: relative; isolation: isolate; overflow: hidden; height: 38px; min-height: 0; gap: 7px; padding: 0 17px 0 14px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper) !important; font: 550 14.5px var(--ui); letter-spacing: -.015em; box-shadow: none; transition: transform .2s; }
+html[data-theme] body:not(#_) .nav .nav-write:active { transform: scale(.97); }
+html[data-theme] body .nav .nav-write :is(svg, i) { flex: none; width: 15px !important; height: 15px !important; margin: 0; stroke-width: 2.2; transform-origin: 15% 85%; }
+@media (hover: hover) {
+  html[data-theme] body:not(#_) .nav .nav-write:hover { background: var(--primary-hover); }
+  html[data-theme] body .nav .nav-write:hover svg { animation: pen-writes .7s ease-in-out; }
+}
+@keyframes pen-writes { 20% { transform: translate(-2px, 1px) rotate(-14deg); } 40% { transform: translate(0, -1px) rotate(8deg); } 60% { transform: translate(1px, 1px) rotate(-10deg); } 80% { transform: translate(2.5px, -1px) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { html[data-theme] body .nav .nav-write :is(svg, *) { animation: none !important; } }
 html[data-theme] body .nav .nav-mode { display: none; } /* light/dark is in the menu; this button still does the switching */
 html[data-theme] body .nav .nav-account { order: 1; }
 html[data-theme] body .nav :is(.nav-write, .nav-burger) { order: 2; }

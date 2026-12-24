@@ -28,7 +28,8 @@ function update() {
     status = document.createElement('div');
     status.className = 'page-loading';
     status.setAttribute('role', 'status');
-    status.innerHTML = '<span class="page-loading-ring" aria-hidden="true"></span><span></span>';
+    // the nLab's own mark, its three branches growing in turn
+    status.append(document.querySelector('.nav .brand-mark').cloneNode(true), document.createElement('span'));
     label = status.lastElementChild;
     document.body.append(status);
     header = document.querySelector('body > .nav');

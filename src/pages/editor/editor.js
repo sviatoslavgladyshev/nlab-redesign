@@ -4,13 +4,23 @@
 // Drafts save automatically in this browser; "Publish" walks through sending them to the nLab.
 import { icons } from '../../ui/app.js';
 import { esc, clean, ORIGIN, encodeName } from '../../core/nlab.js';
-import { renderSource, diffLines, resolveRefs, titleFields, hasLatexDocument, withLatexDocument, nlabSource } from '../../core/markup.js';
+import { renderSource, diffLines, resolveRefs, titleFields, withoutTitleFields, nlabSource } from '../../core/markup.js';
 import { createSourceEditor, setDoc, FORMAT, envSource, ENVS } from '../../ui/codemirror.js';
 import { VisualDoc } from './visual.js';
+import { drawObjectMenu } from './object-menu.js';
+import { askPicture, pictureSource } from './picture.js';
+import { askData } from './data.js';
+import { isData } from '../../core/data-file.js';
+import { keyText, onKeys, showKeys } from '../../ui/keys.js';
+import { tour } from '../../ui/tour.js';
+import { isPicture, keepImage, publishImages } from '../../core/images.js';
+import { Notes } from './notes.js';
 import { openBibliography } from './bibliography.js';
 import { bibliographyBlock, bibliographySource, bibliographyText, citationSource, parseBibliography, withoutBibliography } from '../../core/bibliography.js';
 import { loadNames } from '../../ui/suggest.js';
 import { toast } from '../wiki/shell.js';
+import { ask, keepCaret } from '../../ui/ask.js';
+import { renderInto, headText } from '../wiki/render.js';
 import katex from 'katex';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -24,8 +34,7 @@ import { busy } from '../../ui/app.js';
 export { drafts };
 const MODE_KEY = 'nlab-editor-mode';
 const ZOOM_KEY = 'nlab-editor-zoom';
-const A4_WIDTH = 210 * 96 / 25.4;
-const A4_HEIGHT = 297 * 96 / 25.4;
+const PAGE_WIDTH = { visual: 860, latex: 780 }; // .ws-paper: an article's column and its margins, narrower beside the source
 
 const SYMBOLS = [
   ['\\to', '→'], ['\\hookrightarrow', '↪'], ['\\twoheadrightarrow', '↠'], ['\\Rightarrow', '⇒'], ['\\mapsto', '↦'], ['\\dashv', '⊣'],
@@ -36,30 +45,51 @@ const SYMBOLS = [
   ['\\pi', 'π'], ['\\sigma', 'σ'], ['\\phi', 'φ'], ['\\omega', 'ω'], ['\\Omega', 'Ω'], ['\\mathcal{C}', '𝒞'],
 ];
 
-const BLOCKS = [['p', 'Paragraph', 'Body text', 'pilcrow'], ['h2', 'Section', 'Numbered 1, 2, 3…', 'heading-2'], ['h3', 'Subsection', 'Numbered 1.1, 1.2…', 'heading-3'], ['h4', 'Sub-subsection', 'Unnumbered heading', 'heading-4']];
+const BLOCKS = [['h1', 'Title', 'The largest heading', 'type'], ['h2', 'Section title', 'Listed in the outline', 'heading-2'], ['h3', 'Subsection title', 'Listed under its section', 'heading-3'],
+  ['h4', 'Small heading', 'Not listed', 'heading-4'], ['p', 'Body text', 'Everything else', 'pilcrow']];
 const ENV_MENU = [['defn|Definition', 'Definition', 'Introduce a notion', 'book-open'], ['prop|Proposition', 'Proposition', 'A statement with proof', 'sigma'],
   ['theorem|Theorem', 'Theorem', 'A main result', 'radical'], ['lemma|Lemma', 'Lemma', 'A helper result', 'git-compare'],
   ['cor|Corollary', 'Corollary', 'Follows from a result', 'arrow-right'], ['example|Example', 'Example', 'A worked instance', 'lightbulb'],
   ['remark|Remark', 'Remark', 'A side comment', 'info'], ['proof|Proof', 'Proof', 'Ends with ∎', 'check']];
 const ALIGN_MENU = [['left', 'Align left', '', 'align-left'], ['center', 'Center', '', 'align-center'],
   ['right', 'Align right', '', 'align-right'], ['justify', 'Justify', '', 'align-justify']];
-const BREAK_MENU = [['line-break', 'Line break', 'Continue within the paragraph', 'corner-down-left'],
-  ['page-break', 'Page break', 'Start a new page in the PDF preview', 'file-plus-2']];
-const ZOOM_MENU = [['width', 'Fit width', 'The page fills the width', 'move-horizontal'], ['page', 'Fit page', 'See the whole page', 'scan'],
+const ZOOM_MENU = [['width', 'Fit width', 'The page fills the width', 'move-horizontal'],
   ['.5', '50%', '', 'zoom-out'], ['.75', '75%', '', 'zoom-out'], ['1', '100%', 'Actual size', 'square'], ['1.25', '125%', '', 'zoom-in'],
   ['1.5', '150%', '', 'zoom-in'], ['2', '200%', '', 'zoom-in']];
-const INSERT_MENU = [['table', 'Table', 'A grid you type into, cell by cell', 'table'],
+const INSERT_MENU = [['table', 'Table', 'Choose its size, then type into it', 'table'], ['chart', 'Chart', 'Columns, bars, lines, points or a pie', 'chart-column'], ['data', 'From a file', 'Excel or CSV, as a table or a chart', 'file-spreadsheet'],
   ['square', 'Commutative square', 'Four objects and four arrows', 'square'], ['triangle', 'Commutative triangle', 'Three objects and three arrows', 'triangle'],
-  ['arrows', 'Chain of arrows', 'A → B → C', 'move-right'], ['image', 'Image', 'From a web address', 'image'], ['rule', 'Divider', 'A horizontal line', 'minus']];
+  ['arrows', 'Chain of arrows', 'A → B → C', 'move-right'], ['image', 'Picture', 'Drop one in, or choose a file', 'image'], ['rule', 'Divider', 'A horizontal line', 'minus'],
+  ['line-break', 'Line break', 'Go on in the same paragraph', 'corner-down-left'], ['page-break', 'Page break', 'Start a new sheet', 'file-plus-2']];
 // what each Insert item puts in the page (nLab Markdown + LaTeX; diagrams are drawn live by KaTeX)
 const INSERTS = {
-  table: () => '| Column 1 | Column 2 | Column 3 |\n|---|---|---|\n|  |  |  |\n|  |  |  |',
+  table: ([cols, rows] = [3, 3]) => [`|${'  |'.repeat(cols)}`, `|${'---|'.repeat(cols)}`, ...Array(rows - 1).fill(`|${'  |'.repeat(cols)}`)].join('\n'),
+  chart: () => '+-- {: .chart .column}\n|  |  |\n|---|---|\n|  |  |\n|  |  |\n|  |  |\n=--',
   square: () => '$$\n\\begin{CD}\nA @>{f}>> B \\\\\n@V{g}VV @VV{h}V \\\\\nC @>>{k}> D\n\\end{CD}\n$$',
   triangle: () => '$$\n\\begin{array}{ccc}\nA & \\xrightarrow{f} & B \\\\\n & {}_{h}\\searrow & \\downarrow{\\scriptstyle g} \\\\\n & & C\n\\end{array}\n$$',
   arrows: () => '$$\nA \\xrightarrow{f} B \\xrightarrow{g} C\n$$',
   rule: () => '***',
 };
-const TOOL_MENUS = { block: BLOCKS, env: ENV_MENU, align: ALIGN_MENU, break: BREAK_MENU, zoom: ZOOM_MENU, insert: INSERT_MENU };
+// the shortcuts: keys, what they do, the command and its argument
+const KEYS = [
+  ['Text', [['mod+b', 'Bold', 'bold'], ['mod+i', 'Italic', 'italic'], ['mod+e', 'Code', 'code'], ['mod+k', 'Link to a page', 'link']]],
+  ['Lines', [['mod+alt+1', 'Title', 'block', 'h1'], ['mod+alt+2', 'Section title', 'block', 'h2'], ['mod+alt+3', 'Subsection title', 'block', 'h3'], ['mod+alt+0', 'Body text', 'block', 'p'],
+    ['mod+shift+8', 'Bulleted list', 'list'], ['mod+shift+7', 'Numbered list', 'olist'], ['mod+shift+9', 'Quotation', 'quote']]],
+  ['Insert', [['/', 'Anything, on an empty line'], ['mod+m', 'Formula', 'math'], ['mod+shift+m', 'Equation', 'display'], ['mod+alt+t', 'Table', 'insert', 'table'], ['mod+alt+g', 'Chart', 'insert', 'chart'], ['mod+alt+p', 'Picture', 'insert', 'image'], ['mod+alt+f', 'From a file', 'insert', 'data']]],
+  ['Picture, table or chart', [['enter', 'Edit it'], ['alt+up alt+down', 'Move it'], ['delete', 'Remove it'], ['esc', 'Back to the text']]],
+  ['The page', [['mod+s', 'Save now'], ['mod+alt+l', 'Text or LaTeX'], ['mod+alt+n', 'Add a note'], ['mod+z', 'Undo'], ['mod+shift+z', 'Redo'], ['mod+enter', 'Publish'], ['mod+/', 'These shortcuts']]],
+];
+const keyFor = (cmd, arg) => KEYS.flatMap(([, rows]) => rows).find((r) => r[2] === cmd && r[3] === arg)?.[0];
+const TOUR_KEY = 'nlab-editor-tour';
+// what “/” offers on an empty line: [command, argument, name, icon, other words for it]
+const SLASH = [['block', 'h2', 'Section title', 'heading-2', 'heading'], ['list', undefined, 'Bulleted list', 'list', 'points'], ['display', undefined, 'Equation', 'square-function', 'formula math latex'], ['env', 'theorem|Theorem', 'Theorem', 'radical', ''],
+  ['insert', 'table', 'Table', 'table', 'grid'], ['insert', 'chart', 'Chart', 'chart-column', 'graph plot diagram'], ['insert', 'image', 'Picture', 'image', 'image photo'],
+  ['insert', 'data', 'From a file', 'file-spreadsheet', 'csv excel import data'], ['block', 'h3', 'Subsection title', 'heading-3', 'heading'], ['olist', undefined, 'Numbered list', 'list-ordered', ''], ['quote', undefined, 'Quotation', 'text-quote', ''],
+  ...ENV_MENU.filter(([v]) => !v.startsWith('theorem')).map(([v, label, , icon]) => ['env', v, label, icon, '']), ...INSERT_MENU.filter(([v]) => ['square', 'triangle', 'arrows', 'rule', 'page-break'].includes(v)).map(([v, label, , icon]) => ['insert', v, label, icon, 'diagram'])];
+const TOOL_MENUS = { block: BLOCKS, env: ENV_MENU, align: ALIGN_MENU, zoom: ZOOM_MENU, insert: INSERT_MENU };
+
+// headings and the document's setup alone are not yet a page
+const isBare = (source) => !withoutBibliography(source).replace(/\\documentclass[\s\S]*?\\begin\{document\}/, '')
+  .replace(/\\(end\{document\}|maketitle|(title|author|date)\{.*\})/g, '').replace(/^#{1,6}.*$/gm, '').trim();
 
 let ws; // the single workspace instance
 // another page is opened while writing: keep the text as a draft and put the editor away
@@ -73,17 +103,21 @@ export function openWorkspace({ name, original, start, starter = '', isNew = fal
 
 class Workspace {
   constructor({ name, original, start, starter, isNew, suggestion, nlabPage, onExit }) {
+    original = original.replace(/\r\n?/g, '\n'); start = start.replace(/\r\n?/g, '\n'); // as the editor writes them: a page opened is not a page changed
     Object.assign(this, { name, original, starter, isNew, suggestion, nlabPage, onExit });
+    // drafts of new pages once began with a LaTeX document's setup; a page is only its text
+    if (isNew) start = withoutTitleFields(start).replace(/^\n+/, '');
     this.source = start;
     this.modeScroll = {};
     this.el = $('#ws');
     this.el.hidden = false;
     document.body.classList.add('ws-open');
     this.el.classList.toggle('ws-suggestion', suggestion);
-    $('#ws-name').textContent = name;
-    $('#ws-new').hidden = !isNew;
+    $('#ws-name').textContent = this.name;
     this.setupTitle();
-    $('[data-ws="publish"] span').textContent = suggestion ? 'Prepare suggestion' : 'Publish';
+    $('[data-ws="publish"]').innerHTML = suggestion ? '<i data-lucide="send"></i><span>Send suggestion</span>' : '<i data-lucide="globe"></i><span>Publish</span>';
+    icons();
+    $('[data-ws="changes"]').hidden = isNew; // nothing to compare a new page with
     this.mode = localStorage.getItem(MODE_KEY) === 'latex' ? 'latex' : 'visual';
     this.ac = new AbortController();
     const on = (target, ev, fn, opts = {}) => target.addEventListener(ev, fn, { ...opts, signal: this.ac.signal });
@@ -91,13 +125,17 @@ class Workspace {
     // Visual
     this.visual = new VisualDoc($('#ws-visual-doc'), {
       signal: this.ac.signal,
+      hints: () => this.isNew,
+      onCard: (card) => this.objectMenu(card),
+      onPictures: (files, line) => this.addPictures(files, line),
       onChange: (src) => this.update(src, 'visual'),
-      onActive: (type) => { const l = $('#ws-block-label'); const m = BLOCKS.find((x) => x[0] === type); if (l && m) l.textContent = m[1]; },
+      onInput: () => { cancelAnimationFrame(this.of); this.of = requestAnimationFrame(() => { if (!this.ac.signal.aborted) this.renderOutline(); }); },
+      onActive: (type) => this.showBlock(type),
     });
     // LaTeX
     $('#ws-cm').replaceChildren();
     $('#ws-prev').replaceChildren();
-    this.cm = createSourceEditor({ parent: $('#ws-cm'), doc: start, placeholder: 'Start writing…', onChange: (src) => this.update(src, 'latex'), onSave: () => this.saveNow(true) });
+    this.cm = createSourceEditor({ parent: $('#ws-cm'), doc: start, placeholder: 'Start writing…', onChange: (src) => this.update(src, 'latex'), onCaret: (line) => this.showBlock(({ 1: 'h1', 2: 'h2', 3: 'h3', 4: 'h4' })[line.match(/^(#{1,4})\s/)?.[1].length] || (/^\\section/.test(line) ? 'h2' : /^\\subsection/.test(line) ? 'h3' : 'p')), onSave: () => this.saveNow(true) });
     on($('#ws-cm'), 'scroll', () => this.syncScroll(), { capture: true, passive: true });
 
     // Toolbar
@@ -110,23 +148,38 @@ class Workspace {
       const a = b.dataset.ws;
       if (a === 'mode') this.setMode(b.dataset.mode);
       else if (a === 'close') this.close();
-      else if (a === 'titlepage') this.titlePage();
       else if (a === 'changes') this.toggleDrawer();
       else if (a === 'publish') this.openPublish();
       else if (a === 'bibliography') this.bibliographyDialog();
       else if (a === 'discard') this.discard();
       else if (a === 'pdf') this.printPdf();
-      else if (a === 'help') $('#ws-help').hidden = !$('#ws-help').hidden;
-      else if (a === 'outline') { const t = document.getElementById(b.dataset.id) || $(`#ws-prev [id="${b.dataset.id}"]`); t?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else if (a === 'notes') { const on = $('#ws-notes').classList.toggle('is-open'); $('.ws-notes-btn').setAttribute('aria-pressed', String(on)); if (on) this.toggleDrawer(false); }
+      else if (a === 'help') this.showKeys();
+      else if (a === 'outline') this.goTo(+b.dataset.at);
     });
     on(document, 'keydown', (e) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); this.saveNow(true); }
-      else if (this.mode === 'visual' && mod && e.key.toLowerCase() === 'm') { e.preventDefault(); this.visual.insertMath(); }
-      else if (this.mode === 'visual' && mod && e.key.toLowerCase() === 'k') { e.preventDefault(); this.linkPrompt(); }
-      else if (e.key === 'Escape' && !document.querySelector('.math-pop, .cm-tooltip-autocomplete, .link-pop, dialog[open]') && !$('#ws-drawer').hidden) this.toggleDrawer(false);
+      if (e.key === 'Escape' && !document.querySelector('.math-pop, .cm-tooltip-autocomplete, .link-pop, dialog[open]') && !$('#ws-drawer').hidden) this.toggleDrawer(false);
     });
+    const own = { 'mod+s': () => this.saveNow(true), 'mod+/': () => this.showKeys(), 'mod+alt+l': () => { this.setMode(this.mode === 'visual' ? 'latex' : 'visual'); (this.mode === 'visual' ? this.visual.root : this.cm).focus(); },
+      'mod+enter': () => this.openPublish(), 'mod+alt+n': () => $('[data-note="add"]').click(), 'mod+shift+z': () => (this.mode === 'visual' ? this.command('redo') : false) };
+    onKeys(own, { signal: this.ac.signal, target: window, capture: true, when: () => !$('.ws-menu') }); // wherever the caret is, in a cell of a table too
+    const text = {};
+    for (const [, rows] of KEYS) for (const [combo, , cmd, arg] of rows) if (cmd) text[combo] = () => this.command(cmd, null, arg);
+    // before the text gets the key; the small windows over the page keep theirs
+    addEventListener('keydown', this.keyGate = (e) => { if (e.target.closest?.('.math-pop, .link-pop, .v-isl-body, .ws-notes, #ws-name')) e.pageKeys = false; }, { capture: true, signal: this.ac.signal });
+    onKeys(text, { signal: this.ac.signal, target: window, when: (e) => e.pageKeys !== false && !$('.ws-menu') });
+    for (const b of $$('#ws-tools [data-cmd]')) { const k = keyFor(b.dataset.cmd); if (k) b.title = `${(b.title || b.textContent.trim()).replace(/ \(.*\)$/, '')} (${keyText(k)})`; }
+    this.setupSlash(on);
     on(window, 'beforeunload', () => this.saveNow());
+    this.setupDrops(on);
+    on($('#ws-object'), 'mousedown', (e) => e.preventDefault()); // the cell or the page keeps the caret
+    on($('#ws-object'), 'click', (e) => {
+      const b = e.target.closest('button'), card = this.card;
+      if (!b || !card?.isConnected) return;
+      const doc = [this.visual, ...this.visual.inner].find((d) => d.root === card.parentElement);
+      if (b.dataset.act === 'data') { askData({ chart: true }).then((src) => { if (src && card.isConnected) card.numbers(src); }); return; }
+      if (b.dataset.place !== undefined) doc.act(card, 'place', b.dataset.place); else if (b.dataset.kind) doc.act(card, 'kind', b.dataset.kind); else doc.act(card, b.dataset.act);
+    });
     const zoom = $('#ws-zoom');
     const savedZoom = localStorage.getItem(ZOOM_KEY);
     if (savedZoom && !Number.isNaN(Number(savedZoom)) && ![...zoom.options].some((option) => option.value === savedZoom)) {
@@ -145,10 +198,23 @@ class Workspace {
     this.resizeObserver.observe($('#ws-prev'));
 
     this.setMode(this.mode, true);
+    this.notes = new Notes($('#ws-notes'), { name, signal: this.ac.signal, page: () => (this.mode === 'visual' ? $('#ws-visual-doc') : $('#ws-prev')) });
     this.update(start, null);
     this.saveState('idle');
     icons();
+    if (!localStorage.getItem(TOUR_KEY)) setTimeout(() => { if (!this.ac.signal.aborted && !document.querySelector('dialog[open]')) this.tour(); }, 900);
   }
+
+  // the tools of the selected picture, table, chart… take the place of the text tools
+  objectMenu(card) {
+    this.card = card;
+    const bar = $('#ws-object'), was = bar.hidden;
+    if (card && !card.matches('.v-env, .ws-page-break')) drawObjectMenu(bar, this.visual.cardInfo(card)); else card = null;
+    bar.hidden = !card || this.mode !== 'visual'; $('#ws-tools').hidden = !bar.hidden;
+    if (was && !bar.hidden) bar.animate({ opacity: [0, 1], scale: ['.97', '1'] }, { duration: 200, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  }
+
+  showBlock(type) { const m = BLOCKS.find((x) => x[0] === type); if (m) $('#ws-block-label').textContent = m[1]; }
 
   /* ----- modes ----- */
   setMode(mode, first = false) {
@@ -169,6 +235,8 @@ class Workspace {
       } else this.source = this.cm.state.doc.toString();
     }
     this.mode = mode;
+    if (!first) this.visual.unselectCard();
+    this.objectMenu(null);
     localStorage.setItem(MODE_KEY, mode);
     $$('[data-ws="mode"]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
     this.el.dataset.mode = mode;
@@ -180,7 +248,7 @@ class Workspace {
         this.visual.load(this.source);
         this.visualSource = this.source;
         this.visualRange = null;
-        this.visual.focusEmpty();
+        if (this.isNew) this.visual.focusStart();
       } else if (this.visualRange) {
         this.visual.root.focus({ preventScroll: true });
         const selection = getSelection();
@@ -189,7 +257,6 @@ class Workspace {
       }
       visualView.scrollTo(...(this.modeScroll.visual || [0, 0]));
     } else {
-      if (this.isNew && !this.suggestion && !hasLatexDocument(this.source)) this.source = this.documentFor(this.source);
       if (this.cm.state.doc.toString() !== this.source) { setDoc(this.cm, this.source); this.update(this.source); }
       this.renderPreview();
       requestAnimationFrame(() => {
@@ -199,7 +266,7 @@ class Workspace {
       });
     }
     $('#ws-hint').innerHTML = mode === 'visual'
-      ? 'Type as normal text · <kbd>$x$</kbd> becomes a formula · <kbd>[[page]]</kbd> a link · <kbd>##</kbd>␣ a section · <kbd>⌘M</kbd> formula'
+      ? '<kbd>$x$</kbd> becomes a formula · <kbd>[[page]]</kbd> a link · <kbd>##</kbd>␣ a section · <kbd>⌘M</kbd> formula'
       : 'Type <kbd>\\</kbd> for LaTeX commands · <kbd>[[</kbd> for pages · <kbd>\\begin{</kbd> for environments · <kbd>⌘F</kbd> search';
     this.renderOutline();
   }
@@ -211,14 +278,30 @@ class Workspace {
     if (from) { this.saveState('saving'); clearTimeout(this.st); this.st = setTimeout(() => this.saveNow(), 700); }
   }
 
-  // LaTeX mode: the preview is typeset as A4 pages, like the compiled PDF
+  // LaTeX mode: beside the source stands the article, drawn exactly as the wiki draws it
   async renderPreview() {
     if (this.mode !== 'latex' || this.previewSource === this.source) return;
     const source = this.source;
+    const paper = document.createElement('article');
+    paper.className = 'ws-paper';
+    paper.innerHTML = '<div class="a-body as-article"></div>';
+    await renderInto(paper.firstChild, source, { preview: true });
+    if (this.mode !== 'latex' || this.source !== source || this.previewSource === source || this.ac.signal.aborted) return;
+    paper.querySelectorAll('a[href]:not([href^="#"])').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
+    const prev = $('#ws-prev');
+    const keep = prev.scrollTop;
+    prev.replaceChildren(paper);
+    prev.scrollTop = keep;
+    this.previewSource = source;
+    this.fitPages();
+    this.renderOutline();
+  }
+
+  // the PDF: typeset by LaTeX's rules on A4 pages, in a box of its own that only the printer sees
+  async printPages(prev) {
+    const source = this.mode === 'visual' ? this.visual.getSource() : this.source;
     const bib = bibliographyText(source);
     const bibliography = bib ? (await parseBibliography(bib).catch(() => ({ entries: [] }))).entries : undefined;
-    if (this.mode !== 'latex' || this.source !== source || this.previewSource === source || this.ac.signal.aborted) return;
-    const prev = $('#ws-prev');
     const flow = document.createElement('div');
     // title page: \title, \author and \date from the source, or the page name, your name and today
     const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -226,9 +309,9 @@ class Workspace {
     const tex = (t) => esc(t).replace(/\\today/g, today).replace(/\\\\/g, '<br>').replace(/\\and\b/g, '<span class="pdf-and">and</span>')
       .replace(/\\(textbf|emph|textit)\{([^{}]*)\}/g, (_, c, x) => (c === 'textbf' ? `<b>${x}</b>` : `<i>${x}</i>`)).replace(/[{}]/g, '');
     const title = fields.title ?? this.name;
-    const author = fields.author ?? (displayName(currentUser()) || 'nLab');
-    const date = fields.date ?? '\\today';
-    flow.innerHTML = `<div class="pdf-title" data-ws="titlepage" title="Edit the title, author and date">${title ? `<h1>${tex(title)}</h1>` : ''}${author ? `<p>${tex(author)}</p>` : ''}${date ? `<p>${tex(date)}</p>` : ''}</div>${renderSource(source, { bibliography })}`;
+    const author = fields.author ?? displayName(currentUser());
+    const date = fields.date;
+    flow.innerHTML = `<div class="pdf-title">${title ? `<h1>${tex(title)}</h1>` : ''}${author ? `<p>${tex(author)}</p>` : ''}${date ? `<p>${tex(date)}</p>` : ''}</div>${renderSource(source, { bibliography })}`;
     const references = flow.querySelector('.bib-references');
     if (references) {
       references.replaceWith(...Array.from(references.children, (item, index) => {
@@ -247,8 +330,8 @@ class Workspace {
     });
     flow.querySelectorAll('a[href]:not([href^="#"])').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
     resolveRefs(flow);
-    const keep = prev.scrollTop;
-    prev.replaceChildren();
+    // with their pictures, so that each block has its height
+    await Promise.all([...flow.querySelectorAll('img')].map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); }));
     // Paginate: move top-level blocks onto A4 pages, starting a new page when one is full
     let page, body, count = 0;
     const newPage = () => {
@@ -273,29 +356,25 @@ class Workspace {
         body.append(el);
       }
     }
-    $('#pdf-count').textContent = `${count} page${count === 1 ? '' : 's'}`;
-    this.fitPages();
-    prev.scrollTop = keep;
-    this.previewSource = source;
-    if (bib) this.renderOutline();
   }
   fitPages() {
     const view = this.mode === 'visual' ? $('#ws-visual') : $('#ws-prev');
     if (!view.clientWidth || !view.clientHeight) return;
     const style = getComputedStyle(view);
     const width = view.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const height = view.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     const value = $('#ws-zoom').value;
-    const fitWidth = width / A4_WIDTH;
-    const scale = value === 'width' ? Math.min(1, fitWidth)
-      : value === 'page' ? Math.min(1, fitWidth, height / A4_HEIGHT)
-      : Number(value);
+    const phone = innerWidth <= 760; // there the page is as wide as the screen, with its text at full size
+    const scale = phone ? 1 : value === 'width' ? Math.min(1, width / PAGE_WIDTH[this.mode]) : Number(value);
     view.style.setProperty('--paper-zoom', String(Math.max(.05, scale)));
   }
   async printPdf() {
-    if (this.mode !== 'latex') this.setMode('latex');
-    await this.renderPreview();
-    requestAnimationFrame(() => { document.title = this.name; window.print(); });
+    const pages = Object.assign(document.createElement('div'), { id: 'ws-print' });
+    document.body.append(pages);
+    await this.printPages(pages);
+    const title = document.title;
+    document.title = this.name; // the name of the file
+    addEventListener('afterprint', () => { pages.remove(); document.title = title; }, { once: true });
+    window.print();
   }
   syncScroll() {
     const sc = $('#ws-cm .cm-scroller');
@@ -305,33 +384,49 @@ class Workspace {
     prev.scrollTop = r * (prev.scrollHeight - prev.clientHeight);
   }
 
+  // the outline follows the page: whatever is made a section title is in it at once
+  headings() {
+    return [...(this.mode === 'visual' ? $('#ws-visual-doc') : $('#ws-prev')).querySelectorAll('h1, h2, h3')].filter((h) => !h.closest('.v-island') && h.textContent.replace(/\u200b/g, '').trim());
+  }
+
+  goTo(at) {
+    const head = this.headings()[at];
+    if (this.mode === 'latex' && head) { // the source moves to the line that made this heading
+      const words = headText(head).toLowerCase(), doc = this.cm.state.doc;
+      const nth = this.headings().slice(0, at).filter((h) => headText(h).toLowerCase() === words).length;
+      const lines = Array.from({ length: doc.lines }, (_, i) => doc.line(i + 1)).filter((l) => /^(#{1,3}\s|\\(sub)?section\*?\{)/.test(l.text) && l.text.toLowerCase().includes(words));
+      const line = lines[nth] || lines[0];
+      if (line) { this.cm.dispatch({ selection: { anchor: line.to }, scrollIntoView: true }); this.cm.focus(); }
+      requestAnimationFrame(() => head.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      return;
+    }
+    head?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   renderOutline() {
-    const heads = [...this.source.matchAll(/^(#{2,3})\s+(.+?)\s*#*\s*$/gm)].filter((m) => !/^contents$/i.test(m[2].trim()));
-    const root = this.mode === 'visual' ? $('#ws-visual-doc') : $('#ws-prev');
-    const hs = [...root.querySelectorAll('h2[id], h3[id]')];
-    $('#ws-outline').innerHTML = hs.length
-      ? hs.map((h) => `<button type="button" data-ws="outline" data-id="${esc(h.id)}" class="lvl-${h.tagName[1]}">${esc(h.textContent.trim())}</button>`).join('')
-      : `<p class="ws-empty">${heads.length ? '' : 'Sections appear here. Start one with “## ”.'}</p>`;
+    const html = this.headings().map((h, i) => `<button type="button" data-ws="outline" data-at="${i}" class="lvl-${h.tagName[1]}">${esc(headText(h))}</button>`).join('')
+      || '<p class="ws-empty">Make a line a section title and it shows up here.</p>';
+    if (this.outline !== html) { this.outline = html; $('#ws-outline').innerHTML = html; }
+    this.notes?.refresh();
   }
 
   renderStats() {
     const source = withoutBibliography(this.source);
     const words = source.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$|\+--.*|=--|\[\[!.*?\]\]|[#*_>`]/g, ' ').split(/\s+/).filter(Boolean).length;
-    const formulas = (source.match(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g) || []).length;
-    $('#ws-words').textContent = `${words.toLocaleString()} ${words === 1 ? 'word' : 'words'} · ${formulas.toLocaleString()} ${formulas === 1 ? 'formula' : 'formulas'}`;
+    $('#ws-words').textContent = words ? `${words.toLocaleString('en')} ${words === 1 ? 'word' : 'words'}, ${Math.max(1, Math.round(words / 200))} min read` : '';
     const { added, removed } = diffLines(this.original, this.source);
-    $('#ws-count').textContent = added || removed ? `+${added} −${removed}` : '';
+    $('#ws-count').textContent = [added && `+${added}`, removed && `−${removed}`].filter(Boolean).join(' ');
   }
 
   /* ----- saving ----- */
   saveState(s, at) {
     const el = $('#ws-save');
+    if (s === 'saving' && el.dataset.state === 'saved') return; // no flicker on every word
     el.dataset.state = s;
-    el.innerHTML = s === 'saving' ? '<i data-lucide="clock"></i>Saving…'
-      : s === 'saved' ? `<i data-lucide="circle-check"></i>Draft saved in this browser${at ? ` · ${at}` : ''}`
-      : s === 'clean' ? '<i data-lucide="circle-check"></i>No changes'
-      : s === 'error' ? '<i data-lucide="info"></i>Could not save the draft' : '<i data-lucide="circle-check"></i>Draft saves automatically';
-    icons();
+    el.textContent = s === 'saving' ? 'Saving…'
+      : s === 'saved' ? `Draft saved at ${at}${innerWidth > 760 ? ', only you can see it' : ''}`
+      : s === 'error' ? 'This browser has no room left to save the draft'
+      : this.isNew ? 'New draft, only you can see it' : 'No changes yet';
   }
   saveNow(flash = false) {
     clearTimeout(this.st);
@@ -348,8 +443,8 @@ class Workspace {
     this.saveState(ok ? 'saved' : 'error', new Date(savedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
     if (flash) $('#ws-save').animate([{ background: 'var(--tonal)' }, { background: 'transparent' }], 700);
   }
-  discard() {
-    if (!confirm('Discard all your changes to this page?')) return;
+  async discard() {
+    if (!await ask({ title: 'Undo all your changes?', text: 'The page goes back to how it is published. This cannot be reversed.', yes: 'Undo all', icon: 'rotate-ccw', danger: true }) || this.ac.signal.aborted) return;
     drafts.clear(this.name);
     this.source = this.original;
     if (this.mode === 'visual') this.visual.load(this.source); else setDoc(this.cm, this.source);
@@ -381,6 +476,7 @@ class Workspace {
   toggleDrawer(force) {
     const d = $('#ws-drawer');
     d.hidden = force === undefined ? !d.hidden : !force;
+    if (!d.hidden) { $('#ws-notes').classList.remove('is-open'); $('.ws-notes-btn').setAttribute('aria-pressed', 'false'); }
     $('[data-ws="changes"]').setAttribute('aria-pressed', String(!d.hidden));
     if (!d.hidden) { if (this.mode === 'visual') this.source = this.visual.getSource(); this.renderDiff(); }
   }
@@ -447,58 +543,35 @@ class Workspace {
     });
   }
 
-  command(cmd, btn, arg) {
+  async command(cmd, btn, arg) {
     if (this.mode === 'latex') {
       const v = this.cm;
       if (cmd === 'undo' || cmd === 'redo') { import('@codemirror/commands').then((m) => (cmd === 'undo' ? m.undo : m.redo)(v)); return; }
-      if (cmd === 'block') { FORMAT.heading(v); return; }
+      if (cmd === 'block' || cmd === 'align') { FORMAT[cmd](v, arg); return; }
       if (cmd === 'symbols') { this.symbolPop(btn, (tex) => { v.dispatch(v.state.replaceSelection(tex)); v.focus(); }); return; }
       if (cmd === 'env') { const [cls, label] = arg.split('|'); FORMAT.env(v, cls, label); return; }
+      if (cmd === 'insert' && FORMAT[arg]) { FORMAT[arg](v); return; }
       if (cmd === 'insert') {
-        const src = this.insertSource(arg);
+        // in the source an example shows how a chart is written
+        const src = arg === 'chart' ? '+-- {: .chart .column}\n| Year | Pages |\n|---|---|\n| 2024 | 12 |\n| 2025 | 19 |\n| 2026 | 31 |\n\nCaption\n=--' : await this.insertSource(arg);
         if (src) { const at = v.state.selection.main.from; const pre = at && v.state.doc.sliceString(at - 1, at) !== '\n' ? '\n\n' : ''; v.dispatch(v.state.replaceSelection(`${pre}${src}\n\n`)); v.focus(); }
         return;
       }
       FORMAT[cmd]?.(v);
       return;
     }
-    const d = this.visual;
+    const d = this.visual.current(); // a theorem being written, or the page
     if (cmd === 'math') d.insertMath();
     else if (cmd === 'display') d.insertIsland('$$\n  \n$$');
-    else if (cmd === 'env') { const [cls, label] = arg.split('|'); d.insertIsland(envSource(cls, label, '…')); }
+    else if (cmd === 'env') { const [cls, label] = arg.split('|'); this.visual.insertIsland(envSource(cls, label)); /* theorems follow one another, never one in another */ }
     else if (cmd === 'link') this.linkPrompt(btn);
     else if (cmd === 'symbols') this.symbolPop(btn, (tex) => d.insertMath(tex));
-    else if (cmd === 'heading') d.exec('block', 'h2');
-    else if (cmd === 'insert') { const src = this.insertSource(arg); if (src) d.insertIsland(src); }
+    else if (cmd === 'insert' && !INSERTS[arg] && !['image', 'data'].includes(arg)) d.exec(arg);
+    else if (cmd === 'insert') { const src = await this.insertSource(arg); if (src) d.insertIsland(src); }
     else d.exec(cmd, arg);
   }
 
   // Styled dropdown menus (paragraph style, environments)
-  /* ----- the PDF title page: \title, \author, \date at the top of the source ----- */
-  documentFor(body) {
-    const fields = titleFields(body);
-    return withLatexDocument(body.replace(/^[ \t]*\\(title|author|date)\{.*\}[ \t]*\n?/gm, ''), {
-      title: fields.title ?? this.name, author: fields.author ?? (displayName(currentUser()) || ''), date: fields.date ?? '\\today' });
-  }
-
-  titlePage() {
-    if (this.mode !== 'latex') this.setMode('latex');
-    const v = this.cm;
-    let doc = v.state.doc.toString();
-    if (!hasLatexDocument(doc)) {
-      const next = this.documentFor(doc);
-      v.dispatch({ changes: { from: 0, to: doc.length, insert: next } });
-      doc = next;
-    }
-    const at = doc.search(/^[ \t]*\\title\{/m);
-    if (at >= 0) {
-      const open = doc.indexOf('{', at) + 1;
-      const close = doc.indexOf('}', open);
-      v.dispatch({ selection: { anchor: open, head: close }, scrollIntoView: true });
-    }
-    v.focus();
-  }
-
   /* ----- the title: click to rename a new page, like a document title (published pages keep theirs) ----- */
   setupTitle() {
     const title = $('#ws-name');
@@ -506,29 +579,24 @@ class Workspace {
     title.contentEditable = editable ? 'plaintext-only' : 'false';
     title.classList.toggle('ws-name-edit', editable);
     title.spellcheck = false;
-    title.setAttribute('role', editable ? 'textbox' : 'heading');
-    title.setAttribute('aria-label', editable ? 'Page title (click to rename)' : 'Page title');
-    title.title = editable ? 'Click to rename' : 'Published pages keep their title, so links to them keep working';
+    title.dataset.tip = editable ? 'Click to rename' : '';
+    if (editable) { title.setAttribute('role', 'textbox'); title.setAttribute('aria-label', 'Page title'); }
+    else { title.removeAttribute('role'); title.removeAttribute('aria-label'); }
     if (!editable || title.dataset.wired) return;
     title.dataset.wired = '1';
     title.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); title.blur(); }
-      else if (e.key === 'Escape') { title.textContent = this.name; title.blur(); }
+      if (e.key === 'Enter') { e.preventDefault(); title.blur(); if (ws?.mode === 'visual') ws.visual.focusStart(); }
+      else if (e.key === 'Escape') { title.textContent = ws?.name || ''; title.blur(); }
     });
-    title.addEventListener('focus', () => {
-      const r = document.createRange();
-      r.selectNodeContents(title);
-      getSelection().removeAllRanges();
-      getSelection().addRange(r);
-    });
-    title.addEventListener('blur', () => this.rename(title.textContent));
+    title.addEventListener('focus', () => getSelection().selectAllChildren(title));
+    title.addEventListener('blur', () => { if (title.isContentEditable) ws?.rename(title.textContent); });
   }
 
   async rename(raw) {
     const title = $('#ws-name');
     const name = raw.replace(/\s+/g, ' ').trim();
     const revert = (message) => {
-      title.textContent = this.name;
+      $('#ws-name').textContent = this.name;
       if (message) this.titleNote(message);
     };
     if (!name) return revert('A page needs a title.');
@@ -545,7 +613,8 @@ class Workspace {
       if (draft) drafts.set(name, draft);
       drafts.clear(from);
       this.name = name;
-      title.textContent = name;
+      this.notes.rename(name);
+      $('#ws-name').textContent = this.name;
       document.title = `${name} — nLab`;
       const u = new URL(location.href);
       u.pathname = new URL(pageUrl(name), document.baseURI).pathname;
@@ -572,12 +641,81 @@ class Workspace {
     this.noteTimer = setTimeout(() => { note.hidden = true; }, ok ? 1600 : 4000);
   }
 
-  insertSource(kind) {
+  async insertSource(kind) {
+    if (kind === 'table') { const size = await this.askSize(); return size && INSERTS.table(size); }
+    if (kind === 'data') return askData();
     if (kind !== 'image') return INSERTS[kind]?.();
-    const url = prompt('Image address (https://…)');
-    if (!url || !/^https?:\/\//i.test(url.trim())) return null;
-    const alt = prompt('Short description of the image (for screen readers)') || '';
-    return `![${alt.replace(/[\[\]]/g, '')}](${url.trim()})`;
+    const picture = await askPicture();
+    return picture && pictureSource(picture);
+  }
+
+  // how large a table: point at its last cell
+  askSize() {
+    return new Promise((ok) => {
+      const pop = document.createElement('div'), btn = $('[data-menu="insert"]'), W = 8, H = 7;
+      pop.className = 'ws-menu ws-size';
+      pop.innerHTML = `<div role="grid" tabindex="0" aria-label="Size of the table">${'<i></i>'.repeat(W * H)}</div><p aria-live="polite"></p>`;
+      document.body.append(pop);
+      const r = btn.getBoundingClientRect(), grid = pop.firstChild;
+      pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + scrollX}px`;
+      pop.style.top = `${r.bottom + 6 + scrollY}px`;
+      let size = [3, 3];
+      const show = () => { [...grid.children].forEach((c, k) => c.classList.toggle('on', k % W < size[0] && Math.floor(k / W) < size[1])); pop.lastChild.textContent = `${size[0]} column${size[0] === 1 ? '' : 's'}, ${size[1]} rows`; };
+      const at = (e) => { const k = [...grid.children].indexOf(e.target); if (k >= 0) { size = [k % W + 1, Math.max(2, Math.floor(k / W) + 1)]; show(); } return k >= 0; };
+      const caret = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : null, from = document.activeElement;
+      const end = (answer) => { document.removeEventListener('mousedown', off, true); pop.remove(); if (!answer && caret) { from.focus({ preventScroll: true }); getSelection().removeAllRanges(); getSelection().addRange(caret); } ok(answer); };
+      const off = (e) => { if (!pop.contains(e.target)) end(null); };
+      document.addEventListener('mousedown', off, true);
+      pop.addEventListener('mousedown', (e) => e.preventDefault());
+      grid.addEventListener('pointermove', at);
+      grid.addEventListener('click', (e) => { if (at(e)) end(size); });
+      grid.addEventListener('keydown', (e) => {
+        const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (d) { size = [Math.max(1, Math.min(W, size[0] + d[0])), Math.max(2, Math.min(H, size[1] + d[1]))]; show(); } else if (e.key === 'Enter') end(size); else if (e.key === 'Escape') end(null); else return;
+        e.preventDefault(); e.stopPropagation();
+      });
+      show();
+      grid.focus({ preventScroll: true });
+    });
+  }
+
+  /* ----- files dropped on the page, or pasted into it: pictures, and tables ----- */
+  async addPictures(files, line) {
+    const good = files.filter((f) => isPicture(f) || isData(f));
+    if (!good.length) { toast('Drop a picture, or an Excel or CSV file.'); return; }
+    for (const file of good) {
+      try {
+        const src = isPicture(file) ? pictureSource({ src: await keepImage(file) }) : await askData({ file });
+        if (this.ac.signal.aborted) return;
+        if (!src) continue;
+        if (this.mode === 'visual') line = this.visual.insertAfter(line?.isConnected ? line : null, src);
+        else { const v = this.cm, p = v.state.doc.lineAt(line ?? v.state.selection.main.head).to; v.dispatch({ changes: { from: p, insert: `${p ? '\n\n' : ''}${src}\n` } }); }
+      } catch (e) { toast(e.message); }
+    }
+  }
+  setupDrops(on) {
+    const mark = Object.assign(document.createElement('div'), { className: 'v-drop' }), view = $('.ws-stage');
+    const files = (e) => { const t = [...e.dataTransfer?.types || []]; return t.includes('Files') || t.includes('text/x-card'); };
+    let line = null;
+    on(this.el, 'dragover', (e) => {
+      if (!files(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (this.mode !== 'visual') return;
+      line = this.visual.lineAt(e.clientY);
+      const paper = $('#ws-visual .ws-paper'), p = paper.getBoundingClientRect(), k = p.width / paper.offsetWidth, r = (line || this.visual.root).getBoundingClientRect();
+      if (!mark.isConnected) paper.append(mark);
+      mark.style.top = `${((line ? r.bottom + 8 : r.top - 8) - p.top) / k}px`;
+    }, { capture: true });
+    on(this.el, 'dragleave', (e) => { if (!this.el.contains(e.relatedTarget)) mark.remove(); });
+    on(this.el, 'drop', (e) => {
+      if (!files(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      mark.remove();
+      if (!view.contains(e.target)) return;
+      if (this.visual.dragged) { this.visual.moveCard(this.visual.dragged, line); this.visual.dragged = null; return; }
+      this.addPictures([...e.dataTransfer.files], this.mode === 'visual' ? line : this.cm.posAtCoords({ x: e.clientX, y: e.clientY }));
+    }, { capture: true });
+    on($('#ws-cm'), 'paste', (e) => { const pics = [...e.clipboardData.files].filter((f) => isPicture(f) || isData(f)); if (pics.length) { e.preventDefault(); e.stopPropagation(); this.addPictures(pics); } }, { capture: true });
   }
 
   // pinch on a trackpad (a wheel event with Ctrl) zooms the page smoothly, like in a document app
@@ -638,7 +776,7 @@ class Workspace {
       if (!b) return;
       close();
       if (kind === 'zoom') { this.setZoom(b.dataset.v); btn.focus(); return; }
-      this.command(kind === 'break' ? b.dataset.v : kind, null, b.dataset.v);
+      this.command(kind, null, b.dataset.v);
     });
     menu.addEventListener('keydown', (ev) => {
       const i = btns.indexOf(document.activeElement);
@@ -663,10 +801,81 @@ class Workspace {
     setTimeout(() => document.addEventListener('mousedown', function off(ev) { if (!pop.contains(ev.target)) { pop.remove(); document.removeEventListener('mousedown', off); } }));
   }
 
+  showKeys() {
+    showKeys('Shortcuts', KEYS.map(([name, rows]) => [name, rows]), { more: { label: 'Show me around', icon: 'compass', run: () => this.tour() } });
+  }
+
+  // the first time someone writes here: what is where, in five steps
+  tour() {
+    localStorage.setItem(TOUR_KEY, '1');
+    if (this.mode !== 'visual') this.setMode('visual');
+    this.visual.unselectCard();
+    $('#ws-tools').scrollLeft = 0;
+    return tour([
+      { at: '#ws-visual .ws-paper', title: 'This is your page', text: 'Click and write. It looks here as it will look on the nLab.', inside: true, round: 28, leave: 0 },
+      { at: '#ws-tools', title: 'Everything you need is above it', text: 'Choose what a line is, a section title or body text. Section titles make the outline on their own.', pad: 4 },
+      { at: innerWidth > 1240 ? '[data-menu="insert"]' : '#ws-tools', title: 'Add formulas, charts, pictures', text: 'Press Insert, or type <kbd>/</kbd> on an empty line. Pictures and Excel or CSV files can be dropped on the page. Click one later to move it or put text beside it.', pad: 4 },
+      { at: '.ws-modes', title: 'Do you prefer LaTeX?', text: 'Switch whenever you like. It is the same page, written as source.', pad: 5 },
+      { at: '.ws-publish', title: this.suggestion ? 'Send it when you are ready' : 'Publish when you are ready', text: `Until then only you see it, and it saves itself as you write. ${matchMedia('(hover: hover)').matches ? `All shortcuts are under <kbd>${keyText('mod+/')}</kbd>.` : ''}`, pad: 5 },
+    ]).then(() => { if (!this.ac.signal.aborted && this.isNew) this.visual.focusStart(); });
+  }
+
+  /* ----- “/” on an empty line: a list to choose from, narrowed by typing on ----- */
+  setupSlash(on) {
+    let menu = null, line = null, items = [], at = 0;
+    const word = () => line?.textContent.match(/^\/([\p{L} ]{0,20})$/u)?.[1];
+    const shut = () => { menu?.remove(); menu = line = null; };
+    const draw = () => {
+      const q = word().trim().toLowerCase();
+      items = SLASH.filter(([, , name, , more]) => !q || `${name} ${more}`.toLowerCase().split(' ').some((w) => w.startsWith(q)) || name.toLowerCase().startsWith(q)).slice(0, 7);
+      if (!items.length) { shut(); return; }
+      at = 0;
+      menu.innerHTML = items.map(([, , name, icon], k) => `<button type="button" role="option" aria-selected="${!k}" data-k="${k}"><i data-lucide="${icon}"></i><span><b>${name}</b></span></button>`).join('');
+      icons();
+    };
+    const take = (k) => {
+      const [cmd, arg] = items[k], p = line;
+      shut();
+      const r = document.createRange(); r.selectNodeContents(p); getSelection().removeAllRanges(); getSelection().addRange(r);
+      document.execCommand('delete');
+      this.command(cmd, null, arg);
+    };
+    on(this.visual.root, 'input', () => {
+      const n = getSelection().anchorNode, p = (n?.nodeType === 3 ? n.parentElement : n)?.closest?.('p, div');
+      if (menu && p !== line) shut();
+      if (!p || p.parentElement !== this.visual.root) return;
+      line = p;
+      if (word() === undefined) { shut(); return; }
+      if (!menu) {
+        menu = document.createElement('div'); menu.className = 'ws-menu ws-slash'; menu.setAttribute('role', 'listbox');
+        document.body.append(menu);
+        menu.addEventListener('mousedown', (e) => e.preventDefault());
+        menu.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) take(+b.dataset.k); });
+      }
+      draw();
+      if (!menu) return;
+      const r = p.getBoundingClientRect(), h = menu.offsetHeight;
+      menu.style.left = `${Math.max(8, Math.min(r.left - 14, innerWidth - menu.offsetWidth - 8)) + scrollX}px`;
+      menu.style.top = `${(r.bottom + 8 + h < innerHeight ? r.bottom + 8 : r.top - h - 8) + scrollY}px`;
+    });
+    on(window, 'keydown', (e) => {
+      if (!menu) return;
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (step) { at = (at + step + items.length) % items.length; [...menu.children].forEach((b, k) => b.setAttribute('aria-selected', String(k === at))); }
+      else if (e.key === 'Enter' || e.key === 'Tab') take(at);
+      else if (e.key === 'Escape') shut();
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    }, { capture: true });
+    on(document, 'mousedown', (e) => { if (menu && !menu.contains(e.target)) shut(); });
+    this.ac.signal.addEventListener('abort', shut);
+  }
+
   linkPrompt(btn) {
     document.querySelector('.link-pop')?.remove();
     const sel = getSelection();
     const range = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    const doc = this.visual.current();
     const pop = document.createElement('div');
     pop.className = 'link-pop';
     pop.innerHTML = `<label>Link to an nLab page<input type="text" placeholder="Page name" autocomplete="off"></label><div class="lp-list" role="listbox"></div>`;
@@ -690,9 +899,9 @@ class Workspace {
       const name = items[i];
       pop.remove();
       if (!name) return;
-      this.visual.root.focus();
-      if (range) { sel.removeAllRanges(); sel.addRange(range); }
-      this.visual.exec('link', name);
+      doc.root.focus({ preventScroll: true });
+      if (range && doc.root.contains(range.startContainer)) { sel.removeAllRanges(); sel.addRange(range); }
+      doc.exec('link', name);
     };
     input.addEventListener('input', draw);
     input.addEventListener('keydown', (e) => {
@@ -711,8 +920,9 @@ class Workspace {
   /* ----- publishing ----- */
   openPublish() {
     this.saveNow();
-    if (this.isNew && !this.source.trim()) {
-      toast('Write something before publishing this page.');
+    if (isBare(this.source)) {
+      toast(this.isNew ? 'This page is still empty. Write a few words first.' : 'There is no text left on this page.');
+      if (this.mode === 'visual') this.visual.focusStart();
       return;
     }
     const dlg = $('#pub-dlg');
@@ -726,11 +936,13 @@ class Workspace {
       ? 'Explain what you would change and why in the forum.'
       : this.isNew ? 'Introduce your new page in the forum.' : 'For anything beyond a typo, say what you changed in the forum.';
     $('#pub-open').hidden = this.suggestion;
-    $('#pub-sum').textContent = this.suggestion ? `${added} line${added === 1 ? '' : 's'} added, ${removed} removed · suggestion only` : (this.isNew ? `New page · ${this.source.split('\n').length} lines` : `${added} line${added === 1 ? '' : 's'} added, ${removed} removed`);
+    $('#pub-sum').textContent = this.suggestion ? `${added} line${added === 1 ? '' : 's'} added, ${removed} removed · suggestion only` : (this.isNew ? `“${this.name}”` : `${added} line${added === 1 ? '' : 's'} added, ${removed} removed`);
     $('#pub-open').href = `${ORIGIN}/nlab/${this.isNew ? 'new' : 'edit'}/${encodeName(this.name)}`;
     $('#pub-forum').href = `forum/?new=${encodeURIComponent(this.name)}`;
     $('#pub-copy').onclick = async () => {
-      try { await navigator.clipboard.writeText(nlabSource(this.source)); $('#pub-copy span').textContent = 'Copied'; } catch { $('#pub-copy span').textContent = 'Copy failed: select the source in LaTeX mode'; }
+      let text;
+      try { text = nlabSource(await publishImages(this.source)); } catch (e) { $('#pub-err').textContent = e.message; return; }
+      try { await navigator.clipboard.writeText(text); $('#pub-copy span').textContent = 'Copied'; } catch { $('#pub-copy span').textContent = 'Copy failed: select the source in LaTeX mode'; }
     };
     $('#pub-copy span').textContent = 'Copy page source';
     const done = (how) => { drafts.clear(this.name); dlg.close(); this.destroy(); this.onExit?.(how); };
@@ -768,7 +980,7 @@ class Workspace {
     const primary = $('#pub-done');
     const label = !viaDb ? (this.suggestion ? 'I’ve sent the suggestion' : 'I’ve published it')
       : !signedIn ? 'Sign in' : toNlab ? 'Publish to ncatlab.org' : this.suggestion ? 'Send suggestion' : this.isNew ? 'Publish page' : 'Publish changes';
-    primary.innerHTML = `<i data-lucide="${!viaDb ? 'check' : !signedIn ? 'log-in' : this.suggestion && !toNlab ? 'send' : 'cloud-upload'}"></i><span>${label}</span>`;
+    primary.innerHTML = `<i data-lucide="${!viaDb ? 'check' : !signedIn ? 'log-in' : this.suggestion && !toNlab ? 'send' : 'globe'}"></i><span>${label}</span>`;
     icons();
     primary.onclick = async () => {
       if (!viaDb) return done(this.suggestion ? 'suggested' : 'published');
@@ -779,9 +991,10 @@ class Workspace {
         const note = $('#pub-note').value.trim();
         if (toNlab) {
           if (this.mode === 'visual') this.source = this.visual.getSource();
+          const content = nlabSource(await publishImages(this.source));
           // one id per edit: a retry after a lost answer is recognised and never saved twice
           this.nlabRequest ??= crypto.randomUUID();
-          const r = await publishToNlab({ name: this.name, content: nlabSource(this.source), original: this.original, announcement: note, note, requestId: this.nlabRequest });
+          const r = await publishToNlab({ name: this.name, content, original: this.original, announcement: note, note, requestId: this.nlabRequest });
           if (r.status === 'saved') { forgetPage(this.name); done('published-nlab'); return; }
           this.nlabRequest = null; // a definite answer: the next attempt is a new edit
           if (r.status === 'conflict' && r.current) {
@@ -794,8 +1007,9 @@ class Workspace {
           stop();
           return;
         }
-        if (this.suggestion) await suggestEdit(this.name, this.source, note, this.original);
-        else await savePage(this.name, this.source, { summary: pageSummary(this.source), links: pageLinks(this.source), note });
+        const source = await publishImages(this.source); // the pictures first, then the page that shows them
+        if (this.suggestion) await suggestEdit(this.name, source, note, this.original);
+        else await savePage(this.name, source, { summary: pageSummary(source), links: pageLinks(source), note });
         forgetPage(this.name);
         done(this.suggestion ? 'suggested-db' : 'published-db');
       } catch (ex) {
@@ -803,7 +1017,9 @@ class Workspace {
         stop();
       }
     };
+    keepCaret(dlg);
     dlg.showModal();
+    if ($('#pub-note').closest('label').hidden || !viaDb) primary.focus({ focusVisible: false }); else $('#pub-note').focus();
   }
 }
 

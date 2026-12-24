@@ -7,6 +7,8 @@ import MarkdownIt from 'markdown-it';
 import 'katex/dist/katex.min.css';
 import { pageUrl, esc } from './nlab.js';
 import { hashSource, TIKZ_RE } from './hash.js';
+import { showImages } from './images.js';
+import { CHART_RE, parseChart } from './table.js';
 import { typeset, eachFormula, looseCommands } from './tex.js';
 import { referenceAuthors, referenceLink, referenceTitle, withoutBibliography } from './bibliography.js';
 
@@ -103,20 +105,32 @@ function latexEnvs(s) {
 // Images: \begin{imagefromfile} "file_name": "x.png", "width": 300, … \end{imagefromfile}
 function images(s, store) {
   return s.replace(/\\begin\{imagefromfile\}([\s\S]*?)\\end\{imagefromfile\}/g, (_, body) => {
-    const get = (k) => (body.match(new RegExp(`"${k}"\\s*:\\s*"?([^",\\n}]+)"?`)) || [])[1]?.trim();
+    const get = (k) => { const m = body.match(new RegExp(`"${k}"\\s*:\\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^",\\n}]+))`)); return (m?.[1]?.replace(/\\(.)/g, '$1') ?? m?.[2])?.trim(); };
     const file = get('file_name');
     if (!file) return '';
     const width = get('width');
     const unit = get('unit') || 'px';
-    const caption = get('caption');
+    const caption = get('caption')?.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]|\[([^\]]*)\]\([^)]*\)/g, '$1$2'); // its links as plain words
     const float = get('float');
-    return `\n\n${ph(store, `<figure class="nfig${float === 'right' || float === 'left' ? ` f-${float}` : ''}"><img src="https://ncatlab.org/nlab/files/${esc(encodeURIComponent(file))}" alt="${esc(caption || file)}" loading="lazy"${width ? ` style="max-width:${esc(width)}${esc(unit)}"` : ''}>${caption ? `<figcaption>${esc(caption)}</figcaption>` : ''}</figure>`)}\n\n`;
+    return `\n\n${ph(store, `<figure class="nfig${float === 'right' || float === 'left' ? ` f-${float}` : ''}"><img src="https://ncatlab.org/nlab/files/${esc(encodeURIComponent(file))}" alt="${esc(caption || file)}" loading="lazy"${width ? ` style="max-width:min(100%,${esc(width)}${esc(unit)})"` : ''}>${caption ? `<figcaption>${esc(caption)}</figcaption>` : ''}</figure>`)}\n\n`;
   });
 }
 
 // Diagrams (tikzcd / tikzpicture / xymatrix): the nLab's own rendering, saved at build time
 function diagrams(s, store) {
-  return s.replace(TIKZ_RE, (block) => `\n\n${ph(store, `<figure class="diagram"><img src="snapshot/tikz/${hashSource(block)}.svg" alt="Diagram" loading="lazy" data-diagram></figure>`)}\n\n`);
+  // one inside a link to its drawing board, [diagram](https://q.uiver.app/…), stands alone
+  return s.replace(new RegExp(String.raw`\[\s*(${TIKZ_RE.source.replace('\\1', '\\2')})\s*\]\(\s*https?:[^)\s]*\s*\)`, 'g'), '$1').replace(TIKZ_RE, (block) => `\n\n${ph(store, `<figure class="diagram"><img src="snapshot/tikz/${hashSource(block)}.svg" alt="Diagram" loading="lazy" data-diagram></figure>`)}\n\n`);
+}
+
+// Charts: the table in a marked block; ui/chart.js draws it
+function charts(s, store) {
+  const plain = (t) => esc(t.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]|\[([^\]]*)\]\([^)]*\)/g, '$1$2').replace(/\$/g, ''));
+  return s.replace(CHART_RE, (block) => {
+    const chart = parseChart(block);
+    if (!chart) return block;
+    const rows = chart.rows.map((r, i) => `<tr>${r.map((c) => (i ? `<td>${plain(c)}</td>` : `<th>${plain(c)}</th>`)).join('')}</tr>`).join('');
+    return `\n\n${ph(store, `<figure class="nchart"><nlab-chart kind="${chart.kind}"><table>${rows}</table></nlab-chart>${chart.caption ? `<figcaption>${plain(chart.caption)}</figcaption>` : ''}</figure>`)}\n\n`;
+  });
 }
 
 // Replace [[!include page]] by that page's source (two levels deep).
@@ -161,7 +175,7 @@ export function titleFields(src) {
 //   \documentclass{article} \usepackage… \title… \begin{document} \maketitle  …page…  \end{document}
 // The preamble and the wrapper only shape the PDF; the page shows the body.
 const DOC_START = /^[\s\S]*?\\begin\{document\}[ \t]*\n?/;
-export const hasLatexDocument = (src) => /\\documentclass/.test(src) && /\\begin\{document\}/.test(src);
+const hasLatexDocument = (src) => /\\documentclass/.test(src) && /\\begin\{document\}/.test(src);
 export function latexDocument(src) {
   const text = String(src);
   if (!hasLatexDocument(text)) return { preamble: '', body: text, end: '' };
@@ -169,9 +183,6 @@ export function latexDocument(src) {
   const rest = text.slice(start.length);
   const endAt = rest.search(/^[ \t]*\\end\{document\}/m);
   return { preamble: start, body: endAt < 0 ? rest : rest.slice(0, endAt), end: endAt < 0 ? '' : rest.slice(endAt) };
-}
-export function withLatexDocument(body, { title = '', author = '', date = '\\today' } = {}) {
-  return `\\documentclass{article}\n\\usepackage{amsmath, amssymb, amsthm}\n\n\\title{${title}}\n\\author{${author}}\n\\date{${date}}\n\n\\begin{document}\n\\maketitle\n\n${(String(body).replace(/^\n+/, '').replace(/\s*$/, '') + '\n\n').replace(/^\n\n$/, '\n')}\\end{document}\n`;
 }
 export const withoutTitleFields = (src) => latexDocument(src).body.replace(TITLE_LINE, '').replace(/^[ \t]*\\maketitle[ \t]*$/gm, '');
 // what goes to ncatlab.org: the page without the LaTeX document wrapper or title lines
@@ -182,12 +193,14 @@ export function renderSource(src, { context = false, bibliography, editableCitat
   const math = newStore('m');
   const links = newStore('l');
   let s = latexEnvs(withoutBibliography(src).replace(/\r\n?/g, '\n'));
-  s = diagrams(images(s, links), links);
+  s = diagrams(images(charts(s, links), links), links);
   s = s.replace(/\\begin\{svg\}[\s\S]*?\\end\{svg\}/g, '');
 
   // 1. Math first, so nothing below touches TeX
   const inline = (t) => ph(math, `<span class="m" data-tex="${esc(t)}">${typeset(t).html}</span>`);
-  s = eachFormula(s, (t) => ph(math, `<div class="eq" data-tex="${esc(t.trim())}">${typeset(t, true).html}</div>`), inline);
+  // an equation with a \label carries a number, and (eq:label) in the text is a link to it
+  s = eachFormula(s, (t) => { const id = t.match(/\\label\{([^}\s]+)\}/)?.[1]; return ph(math, `<div class="eq"${id ? ` id="${esc(id)}"` : ''} data-tex="${esc(t.trim())}">${typeset(t, true).html}${id ? '<span class="eq-no"></span>' : ''}</div>`); }, inline);
+  s = s.replace(/\(eq:([^)\s]+)\)/g, (_, id) => ph(links, `<a class="ref eqref" href="#${esc(id)}" data-ref="${esc(id)}">(above)</a>`));
 
   // Text-mode LaTeX (outside math): layout commands are dropped, formatting commands applied
   s = s.replace(/^[ \t]*\\(?:newpage|clearpage)[ \t]*$/gm, '\n<div class="page-break"></div>\n');
@@ -270,14 +283,17 @@ export function renderSource(src, { context = false, bibliography, editableCitat
     const text = inner.replace(/\s*[\w-]+\s*$/, '');
     return `<${h} id="${m ? m[1] : slug(text)}"${m ? ` data-anchor="${m[1]}"` : ''}>${text}</${h}>`;
   });
-  html = unph(unph(html, links), math);
+  html = showImages(unph(unph(html, links), math));
   return bibliography?.length ? html + renderBibliography(bibliography) : html;
 }
 
 // After environments are numbered: show "3" instead of the label in \ref links
 export function resolveRefs(root) {
+  root.querySelectorAll('.eq[id] > .eq-no').forEach((x, i) => { x.textContent = `(${i + 1})`; });
   root.querySelectorAll('a.ref[data-ref]').forEach((a) => {
     let t = root.querySelector(`[id="${CSS.escape(a.dataset.ref)}"]`);
+    if (a.classList.contains('eqref')) { a.textContent = t?.querySelector('.eq-no')?.textContent || '(above)'; return; }
+    if (t?.matches('.eq')) { a.textContent = t.querySelector('.eq-no').textContent.slice(1, -1); return; }
     t = t?.closest('[class*="num_"]') || t;
     const no = t?.querySelector(':scope > h6')?.textContent.match(/\d+/)?.[0];
     a.textContent = no || '↑';

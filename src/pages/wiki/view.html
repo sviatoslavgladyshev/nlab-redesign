@@ -25,20 +25,20 @@
 <div class="ws" id="ws" hidden data-mode="visual">
   <header class="ws-bar">
     <div class="ws-left">
-      <button class="ws-icon" type="button" data-ws="close" title="Back to your drafts and publications" aria-label="Back to your drafts and publications"><i data-lucide="arrow-left"></i></button>
+      <button class="ws-icon" type="button" data-ws="close" title="Close, your text is kept" aria-label="Close the editor"><i data-lucide="arrow-left"></i></button>
       <div class="ws-title">
-        <span class="ws-kicker">Editing <em id="ws-new" hidden>· new page</em></span>
         <b id="ws-name">Page</b>
+        <span class="ws-save" id="ws-save" aria-live="polite"></span>
       </div>
-      <span class="ws-save" id="ws-save" aria-live="polite"></span>
     </div>
     <div class="ws-modes" role="tablist" aria-label="How to write">
-      <button type="button" role="tab" data-ws="mode" data-mode="visual" aria-selected="true" title="Type into the page as normal text"><i data-lucide="type"></i><span>Visual</span></button>
-      <button type="button" role="tab" data-ws="mode" data-mode="latex" aria-selected="false" title="Edit the LaTeX / Markdown source with suggestions"><i data-lucide="file-code"></i><span>LaTeX</span></button>
+      <button type="button" role="tab" data-ws="mode" data-mode="visual" aria-selected="true" title="Write on the page as in any document"><i data-lucide="type"></i><span>Text</span></button>
+      <button type="button" role="tab" data-ws="mode" data-mode="latex" aria-selected="false" title="Write the source, with the finished article beside it"><i data-lucide="code-xml"></i><span>LaTeX</span></button>
     </div>
     <div class="ws-right">
+      <button type="button" class="tbtn ws-notes-btn" data-ws="notes" aria-pressed="false" title="Notes and comments" aria-label="Notes"><i data-lucide="message-square-plus"></i><span>Notes</span></button>
       <button type="button" class="tbtn" data-ws="changes" aria-pressed="false"><i data-lucide="git-compare"></i><span>Changes</span><em id="ws-count"></em></button>
-      <button type="button" class="tbtn primary" data-ws="publish"><i data-lucide="cloud-upload"></i><span>Publish</span></button>
+      <button type="button" class="solid ws-publish" data-ws="publish"><i data-lucide="globe"></i><span>Publish</span></button>
     </div>
   </header>
 
@@ -47,12 +47,9 @@
       <button type="button" data-cmd="undo" title="Undo (⌘Z)"><i data-lucide="undo-2"></i></button>
       <button type="button" data-cmd="redo" title="Redo (⇧⌘Z)"><i data-lucide="redo-2"></i></button>
     </div>
-    <div class="tg vis-only">
-      <button type="button" class="menu-btn" data-menu="block" aria-haspopup="menu" title="Paragraph style"><span id="ws-block-label">Paragraph</span><i data-lucide="chevron-down"></i></button>
+    <div class="tg">
+      <button type="button" class="menu-btn" data-menu="block" aria-haspopup="menu" title="What this line is: a title, body text…"><span id="ws-block-label">Body text</span><i data-lucide="chevron-down"></i></button>
       <button type="button" class="menu-btn" data-menu="align" aria-haspopup="menu" aria-label="Text alignment"><i data-lucide="align-left"></i><i data-lucide="chevron-down"></i></button>
-    </div>
-    <div class="tg tex-only">
-      <button type="button" data-cmd="heading" title="Section heading (##)"><i data-lucide="heading-2"></i></button>
     </div>
     <div class="tg">
       <button type="button" data-cmd="bold" title="Bold (⌘B)"><i data-lucide="bold"></i></button>
@@ -68,19 +65,17 @@
     <div class="tg">
       <button type="button" class="wide" data-cmd="math" title="Inline formula (⌘M)"><i data-lucide="radical"></i><span>Formula</span></button>
       <button type="button" class="wide" data-cmd="display" title="Displayed equation"><i data-lucide="square-function"></i><span>Equation</span></button>
-      <button type="button" data-cmd="symbols" title="Symbols"><i data-lucide="omega"></i></button>
+      <button type="button" class="wide" data-cmd="symbols" title="Arrows, Greek letters and other symbols"><i data-lucide="omega"></i><span>Symbols</span></button>
     </div>
     <div class="tg">
-      <button type="button" class="menu-btn" data-menu="env" aria-haspopup="menu" title="Insert a theorem-like environment"><i data-lucide="plus"></i><span>Environment</span><i data-lucide="chevron-down"></i></button>
-      <button type="button" class="menu-btn" data-menu="break" aria-haspopup="menu" aria-label="Insert break"><span>Break</span><i data-lucide="chevron-down"></i></button>
-      <button type="button" class="menu-btn" data-menu="insert" aria-haspopup="menu"><i data-lucide="plus"></i><span>Insert</span><i data-lucide="chevron-down"></i></button>
-      <button type="button" class="wide" data-ws="bibliography" aria-haspopup="dialog" title="Bibliography" aria-label="Bibliography"><i data-lucide="book-open"></i><span>Bibliography</span></button>
+      <button type="button" class="menu-btn" data-menu="env" aria-haspopup="menu" title="Definition, theorem, proof, example…"><i data-lucide="scroll-text"></i><span>Theorem</span><i data-lucide="chevron-down"></i></button>
+      <button type="button" class="menu-btn" data-menu="insert" aria-haspopup="menu" title="Table, chart, diagram, image…"><i data-lucide="plus"></i><span>Insert</span><i data-lucide="chevron-down"></i></button>
+      <button type="button" class="wide" data-ws="bibliography" aria-haspopup="dialog" title="Books and papers you cite" aria-label="References"><i data-lucide="book-open"></i><span>References</span></button>
     </div>
     <span class="tg-spacer"></span>
     <button type="button" class="menu-btn ws-zoom-btn" data-menu="zoom" aria-haspopup="menu" aria-label="Paper zoom"><i data-lucide="zoom-in"></i><span id="ws-zoom-label">Fit width</span><i data-lucide="chevron-down"></i></button>
     <select id="ws-zoom" aria-label="Paper zoom" hidden tabindex="-1">
       <option value="width">Fit width</option>
-      <option value="page">Fit page</option>
       <option value=".5">50%</option>
       <option value=".75">75%</option>
       <option value="1">100%</option>
@@ -88,8 +83,10 @@
       <option value="1.5">150%</option>
       <option value="2">200%</option>
     </select>
-    <button type="button" class="ws-help-btn" data-ws="help" title="How editing works"><i data-lucide="circle-help"></i></button>
+    <button type="button" class="ws-help-btn" data-ws="help" title="Shortcuts and help"><i data-lucide="circle-help"></i></button>
   </div>
+
+  <div class="ws-tools ws-object" id="ws-object" role="toolbar" aria-label="What is selected" hidden></div>
 
   <div class="ws-main">
     <aside class="ws-outline" aria-label="Outline">
@@ -98,24 +95,25 @@
     </aside>
 
     <div class="ws-stage">
-      <div class="ws-help" id="ws-help" hidden>
-        <div><b>Visual</b> — click anywhere and type. Start a line with <kbd>## </kbd> for a section, <kbd>* </kbd> for a list. Type <kbd>$\pi_1(X)$</kbd> and it turns into a formula; <kbd>[[topos]]</kbd> becomes a link. Theorems, equations and tables are cards: click one to edit its LaTeX.</div>
-        <div><b>LaTeX</b> — the page source as stored on the nLab (Markdown + LaTeX). Suggestions appear as you type <kbd>\</kbd>, <kbd>[[</kbd> or <kbd>\begin{</kbd>; <kbd>Tab</kbd>/<kbd>Enter</kbd> accepts.</div>
-        <div><b>Saving</b> — drafts save automatically in this browser. <b>Publish</b> sends the page to the nLab.</div>
-      </div>
       <section class="ws-visual" id="ws-visual">
-        <article class="ws-paper"><div id="ws-visual-doc"></div></article>
+        <article class="ws-paper"><div id="ws-visual-doc" class="as-article"></div></article>
       </section>
       <section class="ws-latex" id="ws-latex" hidden>
         <div class="ws-src" id="ws-cm"></div>
         <div class="ws-prev-wrap">
-          <div class="pdf-bar"><span class="ws-label">PDF preview</span><span class="pdf-count" id="pdf-count"></span>
-            <button type="button" class="tbtn sm" data-ws="titlepage" title="Set the title, author and date (\title, \author, \date)"><i data-lucide="type"></i><span>Title page</span></button>
+          <div class="pdf-bar"><span class="ws-label">How it will look</span>
             <button type="button" class="tbtn sm" data-ws="pdf"><i data-lucide="file-text"></i><span>Download PDF</span></button></div>
           <div class="ws-prev" id="ws-prev"></div>
         </div>
       </section>
     </div>
+
+    <aside class="ws-notes" id="ws-notes" aria-label="Notes and comments">
+      <header><p class="ws-label">Notes</p><button type="button" data-note="add" title="Add a note to the selected words" aria-label="Add a note"><i data-lucide="plus"></i></button><button type="button" class="ws-notes-shut" data-ws="notes" aria-label="Close"><i data-lucide="x"></i></button></header>
+      <p class="ws-notes-hint" role="status" hidden></p>
+      <ul class="ws-notes-list"></ul>
+      <div class="ws-comments"></div>
+    </aside>
 
     <aside class="ws-drawer" id="ws-drawer" hidden aria-label="Changes">
       <header><b>Changes</b><button type="button" class="ws-icon" data-ws="changes" aria-label="Close"><i data-lucide="x"></i></button></header>

@@ -79,6 +79,14 @@ export async function deleteDraft(name) {
   if (error) throw error;
 }
 
+/* ---------- pictures of pages (supabase/images.sql) ---------- */
+export async function storeImage(id, blob) {
+  const c = await db(), path = `${currentUser().id}/${id}.${blob.type.split('/')[1]}`, bucket = c.storage.from('page-images');
+  const { error } = await bucket.upload(path, blob, { contentType: blob.type, cacheControl: '31536000' });
+  if (error && !/exists/i.test(error.message)) throw new Error(/bucket/i.test(error.message) ? 'Pictures cannot be put on the site yet. Your page is kept as a draft.' : `A picture could not be sent: ${error.message}`);
+  return bucket.getPublicUrl(path).data.publicUrl;
+}
+
 /* ---------- updates list ---------- */
 export async function subscribe(email, topics) {
   const c = await db();

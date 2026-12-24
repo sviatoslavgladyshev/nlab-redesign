@@ -1,6 +1,8 @@
 // Reading an article: published version or your draft, the header actions, and opening the editor.
 import { icons } from '../../ui/app.js';
 import { withPageLoading } from '../../ui/page-loading.js';
+import { show as showSymbols } from '../../ui/sky.js';
+import { symbolsIn } from '../../ui/symbols.js';
 import { esc, pageUrl, fetchSource, PageNotFound, displayTitle } from '../../core/nlab.js';
 import { drafts, draftsSynced } from '../../core/drafts.js';
 import { dbEnabled, ownsPage, backlinks, similarPages, relatedPages } from '../../core/db.js';
@@ -9,6 +11,7 @@ import { go } from '../../core/navigate.js';
 import { renderInto, renderContext, buildToc } from './render.js';
 import { applyFocusRead, focusOn, toggleReading } from './reading.js';
 import { isUntouchedStarter, starterSource } from './templates.js';
+import { rememberPage } from '../../core/recent-pages.js';
 import { swr } from '../../core/swr.js';
 import { tidy } from '../../../supabase/functions/_shared/page-meta.js';
 
@@ -106,6 +109,8 @@ export async function renderArticle(requested) {
   const { name, published: source } = article;
   if (name !== requested) history.replaceState(null, '', `${new URL(pageUrl(name), document.baseURI).pathname}${location.search}${location.hash}`);
   Object.assign(state, article);
+  showSymbols(symbolsIn(source || drafts.get(name)?.source || ''));
+  if (article.exists && !wantsEditor) rememberPage(name);
   $('#a-body').classList.add('loaded');
   if (params.has('new') && state.exists) {
     const url = new URL(location.href);

@@ -1,5 +1,6 @@
 // Turning nLab source into the article view: includes, numbering, references, diagrams,
 // link-card lists, category chips, missing-page links, the table of contents and the context panel.
+import { hold as holdCharts } from '../../ui/chart.js';
 import { esc, clean, pageUrl, fetchSource, resolvePage, displayTitle } from '../../core/nlab.js';
 import { renderSource, expandIncludes, contextSource, resolveRefs } from '../../core/markup.js';
 import { fillPreview } from '../../ui/preview.js';
@@ -11,10 +12,10 @@ import { bibliographyText, parseBibliography } from '../../core/bibliography.js'
 const getSource = async (n) => (await fetchSource(n)).source;
 
 // a heading's words; its formulas also carry hidden TeX, which must not be copied anywhere
-const headText = (h) => { const c = h.cloneNode(true); c.querySelectorAll('.katex-mathml').forEach((x) => x.remove()); return c.textContent.trim(); };
+export const headText = (h) => { const c = h.cloneNode(true); c.querySelectorAll('.katex-mathml').forEach((x) => x.remove()); return c.textContent.trim(); };
 const headHtml = (h) => { const c = h.cloneNode(true); c.querySelectorAll('.katex-mathml').forEach((x) => x.remove()); c.querySelectorAll('a').forEach((x) => x.replaceWith(...x.childNodes)); c.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')); return c.innerHTML.trim(); };
 
-function numberEnvs(root) {
+export function numberEnvs(root) {
   let n = 0;
   root.querySelectorAll('[class^="num_"] > h6, [class*=" num_"] > h6').forEach((h) => { n += 1; if (!/\d/.test(headText(h))) h.append(` ${n}`); });
 }
@@ -165,7 +166,8 @@ function categoryChips(body) {
 const linkDashes = (el) => el.querySelectorAll('a').forEach((a) => a.childNodes.forEach((n) => { if (n.nodeType === 3) n.data = n.data.replace(/ ---? /g, ' – '); }));
 
 // `book`: the page's name, for an article set in a book (pages/library/book.js): plain lists, no previews, no contents
-export async function renderInto(body, src, { book } = {}) {
+// `preview`: the same article, beside its source in the editor
+export async function renderInto(body, src, { book, preview } = {}) {
   const expanded = await expandIncludes(src, getSource);
   const bib = bibliographyText(expanded);
   const bibliography = bib ? (await parseBibliography(bib).catch(() => ({ entries: [] }))).entries : undefined;
@@ -175,9 +177,12 @@ export async function renderInto(body, src, { book } = {}) {
   numberEnvs(body);
   resolveRefs(body);
   diagramFallback(body, book);
-  if (book) { body.querySelectorAll('p').forEach((p) => { if (/^category:/i.test(p.textContent.trim())) p.remove(); }); markMissing(body).then(() => body.dispatchEvent(new Event('links'))); return; }
+  if (book) { body.querySelectorAll('nlab-chart').forEach((c, i) => { c.dataset.hold = ''; c.dataset.no = i; }); body.querySelectorAll('p').forEach((p) => { if (/^category:/i.test(p.textContent.trim())) p.remove(); }); markMissing(body).then(() => body.dispatchEvent(new Event('links'))); return; }
   linkLists(body);
+  body.classList.toggle('has-photos', /^category:\s*people/im.test(src)); // dark mode adapts drawings, not faces
   categoryChips(body);
+  if (preview) { markMissing(body); return; }
+  holdCharts(body);
   applyFocusRead(body);
   markMissing(body);
   buildToc(body);

@@ -3,12 +3,12 @@
 .hm h2:not(.title) { margin: 0 0 44px; font: 550 30px/1.2 var(--display); letter-spacing: -.035em; color: var(--ink); }
 .hm-narrow { max-width: 660px; margin-inline: auto; }
 .hm > .go { margin-top: 48px; }
-.hm-pair { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 36px; margin: 0; }
-.hm-pair .go { margin: 0; font-size: 19px; }
+.hm-pair { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin: 0; }
+.hm-pair .go { margin: 0; }
 
 /* the pages of the center */
 html[data-theme] body:not(#_) .c-tabs { order: 2; display: flex; justify-content: center; gap: 4px; margin-top: 28px; pointer-events: auto; }
-.c-tabs a { padding: 9px 16px; border-radius: 999px; font: 500 15px var(--ui); letter-spacing: -.01em; color: var(--ink); transition: background-color .2s, color .2s; }
+.c-tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; font: 500 15px var(--ui); letter-spacing: -.01em; color: var(--ink); transition: background-color .2s, color .2s; }
 .c-tabs a[aria-current] { background: var(--ink); color: var(--paper); }
 
 /* theory: words on one side, the braid on the other, passing at different speeds */
@@ -17,7 +17,7 @@ html[data-theme] .c-page[data-page=""] { max-width: none; padding-inline: 0; }
 :is(.c-theory, .q-word) h2 { margin: 0 0 18px; font: 550 clamp(34px, 4vw, 56px)/1.05 var(--display); letter-spacing: -.045em; color: var(--ink); text-wrap: balance; }
 :is(.c-theory, .q-word) p { margin: 0; font: 400 clamp(17px, 1.4vw, 20px)/1.5 var(--display); letter-spacing: -.015em; color: var(--ink-2); text-wrap: pretty; }
 html .q-word .q-lead { margin: 0 0 10px; font-size: clamp(16px, 1.4vw, 19px); }
-:is(.c-theory, .q-word) .go { margin-top: 32px; font-size: 19px; }
+:is(.c-theory, .q-word) .go { margin-top: 32px; }
 .hm-model, .hm-field:not(:has(.hm-model))::before { content: ""; display: block; width: 100%; aspect-ratio: 1; }
 [data-drift] { will-change: transform; }
 
@@ -28,7 +28,7 @@ html[data-mode="dark"] .q-stage { background-image: radial-gradient(closest-side
 .q-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .q-canvas { mask: linear-gradient(transparent 78px, #000 150px); -webkit-mask: linear-gradient(transparent 78px, #000 150px); } /* the machine fades out before it reaches the bar */
 .q-signs { position: absolute; inset: 0; }
-.q-signs i { position: absolute; font-family: KaTeX_Math, KaTeX_Main, KaTeX_Size2, serif; font-style: normal; line-height: 1; color: color-mix(in srgb, var(--primary) 34%, transparent); filter: blur(5px); user-select: none; -webkit-user-select: none; will-change: transform; }
+.q-signs i { position: absolute; font-family: KaTeX_Math, KaTeX_Main, KaTeX_Size2, serif; font-style: normal; line-height: 1; color: color-mix(in srgb, var(--hue) 34%, transparent); filter: blur(5px); user-select: none; -webkit-user-select: none; will-change: transform; }
 .q-signs i:nth-child(3n) { filter: blur(9px); }
 .q-signs i:nth-child(4n) { filter: blur(2.5px); }
 .q-word { position: absolute; left: max(28px, 50vw - 560px); top: 50%; width: min(400px, 36vw); margin-top: -130px; opacity: 0; }
@@ -71,7 +71,7 @@ html[data-mode="dark"] .c-search:focus-within { background: #262628; }
 .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; justify-items: center; min-height: 372px; align-content: start; font-size: 16px; font-variant-numeric: tabular-nums; }
 .cal-days > * { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; font-style: normal; color: var(--muted); }
 .cal-days > i { height: 32px; font-size: 13px; }
-.c-cal .cal-days button { background: var(--primary); font-weight: 600; color: #fff; transition: transform .3s cubic-bezier(.32, .72, 0, 1), box-shadow .2s; }
+.c-cal .cal-days button { background: var(--primary); font-weight: 600; color: var(--paper); transition: transform .3s cubic-bezier(.32, .72, 0, 1), box-shadow .2s; }
 html[data-mode="dark"] .c-cal .cal-days button { color: #0f1218; }
 .c-cal .cal-days button:hover { transform: scale(1.1); }
 .c-cal .cal-days button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--primary); }
@@ -97,7 +97,7 @@ html[data-mode="dark"] .cal-bars b { background: #3a3a3e; }
 .c-card { display: flex; flex-direction: column; align-items: center; width: 210px; color: var(--ink); }
 .c-card > :is(img, i), .c-person > :is(img, i) { display: grid; place-items: center; width: 132px; height: 132px; margin-bottom: 16px; border-radius: 50%; object-fit: cover; background: #ececf0; font: 500 34px var(--display); letter-spacing: -.03em; color: var(--ink); }
 .c-card b { font: 550 18px/1.3 var(--ui); letter-spacing: -.02em; transition: color .2s; }
-.c-card:hover b { color: var(--primary); }
+.c-card:hover b { color: var(--hue); }
 .c-card span { margin-top: 3px; font: 14px/1.4 var(--ui); color: var(--muted); text-wrap: balance; }
 .c-alumni { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; max-width: 760px; margin: 0 auto; font: 17px var(--ui); letter-spacing: -.015em; color: var(--ink-2); }
 .c-alumni a { color: var(--ink); }
@@ -135,6 +135,7 @@ html[data-mode="dark"] .c-logo { filter: invert(1) hue-rotate(180deg) brightness
   .c-people { gap: 32px 12px; }
   .c-card { width: calc(50% - 6px); }
   .c-card > :is(img, i) { width: 108px; height: 108px; }
+  .hm-narrow { margin-inline: 20px; }
   .c-talks li { gap: 16px; }
   .c-person dl > div { grid-template-columns: 1fr; gap: 2px; }
   .c-join { padding: 90px 20px 60px; }
@@ -145,7 +146,6 @@ html[data-mode="dark"] .c-logo { filter: invert(1) hue-rotate(180deg) brightness
   .cal-days { min-height: 0; }
   .c-theory { grid-template-columns: minmax(0, 440px); padding-bottom: 80px; text-align: center; }
   .c-theory .hm-field { width: min(320px, 100%); margin: 0 auto; }
-  .c-theory .go { justify-content: center; }
   .c-theory .hm-field { order: -1; }
 }
 @media (max-width: 899px) {

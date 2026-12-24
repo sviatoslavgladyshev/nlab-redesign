@@ -63,11 +63,17 @@ function describe(src, title) {
 const built = await read('index.html');
 const viewHtml = (name) => readFile(new URL(`../src/pages/${name}/view.html`, import.meta.url), 'utf8');
 const withView = async (name) => built.replace('<div id="view"></div>', `<div id="view">${(await viewHtml(name)).replace(/\$/g, '$$$$')}</div>`);
-const shell = withSeo(built, seoTags({ ...PAGES['wiki/index.html'], url: SITE }));
+// Each copy names the files its view needs, so the browser fetches them at once instead of finding them one after another.
+const manifest = JSON.parse(await read('.vite/manifest.json'));
+const chunksOf = (key, seen = new Set()) => { if (!seen.has(key)) { seen.add(key); (manifest[key].imports || []).forEach((k) => chunksOf(k, seen)); } return seen; };
+const hints = (view, data = '') => [...chunksOf(`src/pages/${view}/index.js`)].filter((k) => !manifest[k].isEntry).map((k) => `<link rel="modulepreload" crossorigin href="${manifest[k].file}">`).join('\n')
+  + (data && `\n<link rel="preload" as="fetch" crossorigin href="${data}">`);
+const hinted = (html, ...of) => html.replace('</head>', `${hints(...of)}\n</head>`);
+const shell = withSeo(hinted(built, 'wiki'), seoTags({ ...PAGES['wiki/index.html'], url: SITE }));
 await write('wiki/index.html', shell);
 for (const [name, file] of [['home', 'index.html'], ['library', 'library/index.html'], ['forum', 'forum/index.html'], ['cqts', 'cqts/index.html']]) {
   const page = PAGES[file];
-  await write(file, withSeo(await withView(name), seoTags({ ...page, url: SITE + page.path, jsonld: JSONLD[file] })));
+  await write(file, withSeo(hinted(await withView(name), name, name === 'library' ? 'snapshot/library.json' : ''), seoTags({ ...page, url: SITE + page.path, jsonld: JSONLD[file] })));
 }
 const lib = JSON.parse(await readFile(new URL('../public/snapshot/library.json', import.meta.url), 'utf8'));
 const idx = JSON.parse(await readFile(new URL('../public/snapshot/nlab-index.json', import.meta.url), 'utf8'));

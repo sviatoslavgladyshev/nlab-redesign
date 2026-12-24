@@ -8,9 +8,10 @@
 // A view is kept when you leave it, so coming back finds it as it was. While it is away or on its way out,
 // `here(root)` is false: listeners on the whole document ask that first.
 import { icons, prepare } from './ui/app.js';
-import { stage } from './ui/sky.js';
+import { stage, clearStage } from './ui/sky.js';
 import { step, showBack } from './ui/back.js';
 import { track } from './core/analytics.js';
+import { fetchSource } from './core/nlab.js';
 
 const NLAB = 'Content from the nLab and the nForum.';
 const VIEWS = {
@@ -53,6 +54,33 @@ function settle(mine, find) {
 const toSpot = (y) => () => { scrollTo({ top: y, behavior: 'instant' }); return Math.abs(scrollY - y) < 2; };
 const toHash = () => { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); t?.scrollIntoView({ block: 'start', behavior: 'instant' }); return !!t; };
 
+/* ---------- ahead of time ---------- */
+// The text of an article is asked for together with the code that shows it, and both already when the pointer rests on a
+// link. Once the first page stands, the code of the other views arrives while nothing else is happening.
+const articleIn = (url) => { const m = /^wiki\/(.+?)\/?$/.exec(url.split('?')[0]); try { return m && !/[?&](edit|new|suggest)\b/.test(url) ? decodeURIComponent(m[1]).replace(/\+/g, ' ') : ''; } catch { return ''; } };
+function fetchAhead(path) {
+  const name = articleIn(path + location.search);
+  if (name) fetchSource(name).catch(() => {}); // the page itself reports what goes wrong
+}
+const quietly = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
+function otherViews() {
+  if (navigator.connection?.saveData) return;
+  const left = Object.keys(VIEWS).filter((name) => name !== current);
+  const next = () => { const name = left.shift(); if (name) VIEWS[name].load().catch(() => {}).then(() => quietly(next)); };
+  next();
+}
+let resting;
+addEventListener('pointerover', (e) => {
+  clearTimeout(resting);
+  const a = e.pointerType !== 'touch' && e.target.closest?.('a[href]'), path = a && inside(new URL(a.href, document.baseURI));
+  if (path == null || path === false || isFile(path)) return;
+  resting = setTimeout(() => {
+    VIEWS[viewOf(path)].load().catch(() => {});
+    const name = articleIn(path + new URL(a.href, document.baseURI).search);
+    if (name) fetchSource(name).catch(() => {});
+  }, 80);
+}, { passive: true });
+
 /* ---------- the change ---------- */
 const fade = (from, to, duration, easing) => (calm.matches ? Promise.resolve()
   : Promise.all([box, footer].map((el) => { el.getAnimations().forEach((a) => a.cancel()); return el.animate({ opacity: [from, to] }, { duration, easing, fill: to ? 'none' : 'forwards' }).finished.catch(() => {}); })));
@@ -71,6 +99,8 @@ function frame(name, path) { // what the bar and the page itself show for this a
 async function show(back = null) {
   const mine = ++turn, first = !current, path = inside(new URL(location.href)), name = viewOf(path), old = current && live[current];
   turning = true;
+  clearStage();
+  fetchAhead(path);
   old?.root.classList.add('is-leaving');
   const module = VIEWS[name].load();
   module.catch(() => {});
@@ -102,6 +132,7 @@ async function show(back = null) {
   dispatchEvent(new Event('scroll'));
   document.documentElement.classList.add('ready');
   track('$pageview');
+  if (first) quietly(otherViews);
   if (!quick) { document.activeElement?.blur?.(); fade(0, 1, 420, 'cubic-bezier(.2, .6, .2, 1)'); } else if (first) fade(0, 1, 300, 'ease-out');
   else [box, footer].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
 }

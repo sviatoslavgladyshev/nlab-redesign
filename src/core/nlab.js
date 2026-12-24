@@ -4,6 +4,7 @@
 //    with CORS headers; snapshot/nlab-index.json (scripts/mirror-index.mjs) maps names to its files.
 import { dbEnabled, getPage } from './db.js';
 import { isExcludedPage } from './page-visibility.js';
+import { fillImages } from './images.js';
 import { cacheArticle, invalidateArticleCache, readArticleCache, FRESH_FOR } from './article-cache.js';
 //  • Latest changes and the nForum: live through the Vite proxy in dev; in the static build from
 //    the snapshot written by scripts/snapshot.mjs.
@@ -61,9 +62,10 @@ export function clean(root, base = ORIGIN) {
   });
   root.querySelectorAll('img[src]').forEach((img) => {
     const src = img.getAttribute('src');
-    if (!/^(snapshot\/|img\/|brand\/|og\/)/.test(src)) img.src = new URL(src, base).href; // keep the site's own images
+    if (!img.dataset.src && !/^(snapshot\/|img\/|brand\/|og\/)/.test(src)) { const full = new URL(src, base).href; if (full !== src) { img.dataset.src = src; img.src = full; } } // keep the site's own images
     img.loading = 'lazy';
   });
+  fillImages(root);
   return root;
 }
 
@@ -113,6 +115,7 @@ async function fromDatabase(name) {
   return row && typeof row.source === 'string' ? { name: row.name, source: row.source, meta: { origin: row.origin, updatedAt: row.updated_at, updatedBy: row.updated_by_name, kind: row.kind } } : null;
 }
 export const forgetPage = (name) => {
+  first ??= ''; anew.delete(name);
   dbPages.delete(name.trim().toLowerCase());
   invalidateArticleCache(name);
 };
@@ -121,8 +124,16 @@ export async function findExistingTitle(name) {
   return (await fromDatabase(name)) ?? (await resolvePage(name));
 }
 
+// who presses reload wants the page as it is now, not the copy kept in this browser
+const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload', anew = new Map();
+let first; // only the page that was reloaded: the next ones open at once as ever
 export async function fetchSource(name, { fresh = false } = {}) {
   if (isExcludedPage(name)) throw new PageNotFound(name);
+  if (!fresh && reloaded && (first ??= name) === name) { // everyone who asks for it waits for the same answer
+    if (!anew.has(name)) anew.set(name, fetchSource(name, { fresh: true }));
+    const page = await anew.get(name).catch((e) => { if (e instanceof PageNotFound) throw e; return null; });
+    if (page && (!readArticleCache(name) || page.source === readArticleCache(name).source)) return page;
+  }
   if (!fresh) {
     const cached = readArticleCache(name);
     if (cached && !isExcludedPage(cached.name)) {
@@ -134,7 +145,6 @@ export async function fetchSource(name, { fresh = false } = {}) {
   const fromDb = await fromDatabase(name);
   if (isExcludedPage(fromDb?.name)) throw new PageNotFound(name);
   if (fromDb) {
-    if (fromDb.meta.origin === 'mirror') fromDb.meta.mirroredAt = (await loadIndex()).committed;
     cacheArticle(name, fromDb);
     return fromDb;
   }
@@ -158,7 +168,7 @@ export async function fetchSource(name, { fresh = false } = {}) {
     }));
   }
   try {
-    const page = { name: e.name, source: await sourceCache.get(e.dir), meta: { origin: 'mirror', mirroredAt: (await loadIndex()).committed } };
+    const page = { name: e.name, source: await sourceCache.get(e.dir), meta: { origin: 'mirror' } };
     cacheArticle(name, page);
     if (e.name !== name && e.name.toLowerCase() !== name.toLowerCase()) cacheArticle(e.name, page);
     return page;

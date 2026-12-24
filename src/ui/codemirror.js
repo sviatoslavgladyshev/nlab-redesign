@@ -6,7 +6,7 @@ import { EditorState } from '@codemirror/state';
 import { StreamLanguage, HighlightStyle, syntaxHighlighting, bracketMatching, indentOnInput } from '@codemirror/language';
 import { history, defaultKeymap, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, snippet } from '@codemirror/autocomplete';
-import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
+import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
 import katex from 'katex';
 import { loadNames } from './suggest.js';
@@ -40,6 +40,8 @@ const nlab = StreamLanguage.define({
     if (stream.match(/^`[^`\n]*`/)) return 'monospace';
     if (stream.match(/^\{[:#][^}\n]*\}/)) return 'meta';
     if (stream.match(/^\\(begin|end)\{[^}]*\}/)) return 'meta';
+    if (stream.match(/^\\(sub)*section\*?\{[^}\n]*\}/)) return 'heading';
+    if (stream.match(/^\\[A-Za-z]+/)) return 'atom';
     if (stream.match(/^<\/?[a-zA-Z][^>\n]*>/)) return 'comment';
     stream.next();
     return null;
@@ -88,6 +90,14 @@ export const CMDS = [
   ['quad', null, 'space'], ['qquad', null, 'wide space'], ['lim', '\\lim_{${1:i}}', 'limit'],
   ['Hom', '\\mathrm{Hom}(${1:X}, ${2:Y})', 'hom-set'],
 ];
+// words of a LaTeX document, understood beside the nLab's own marks
+const TEXT = [
+  ['section', '\\section{${1:Title}}\n\n', 'section title'], ['subsection', '\\subsection{${1:Title}}\n\n', 'subsection title'],
+  ['textbf', '\\textbf{${1:text}}', 'bold'], ['emph', '\\emph{${1:text}}', 'italic'],
+  ['begin{itemize}', '\\begin{itemize}\n\\item ${1:First}\n\\item ${2:Second}\n\\end{itemize}', 'bulleted list'],
+  ['begin{enumerate}', '\\begin{enumerate}\n\\item ${1:First}\n\\item ${2:Second}\n\\end{enumerate}', 'numbered list'],
+  ['label', '\\label{${1:name}}', 'a name to refer to'], ['ref', '\\ref{${1:name}}', 'the number of what has that name'],
+];
 export const ENVS = [
   ['definition', 'defn', 'Definition'], ['proposition', 'prop', 'Proposition'], ['theorem', 'theorem', 'Theorem'],
   ['lemma', 'lemma', 'Lemma'], ['corollary', 'cor', 'Corollary'], ['example', 'example', 'Example'],
@@ -108,10 +118,10 @@ async function completions(ctx) {
   if (m) {
     return {
       from: m.from,
-      options: ENVS.map(([n, cls, label]) => ({
+      options: TEXT.filter(([c]) => c.startsWith('begin')).map(([c, snip, note]) => ({ label: `\\${c}`, detail: note, type: 'class', apply: snippet(snip) })).concat(ENVS.map(([n, cls, label]) => ({
         label: `\\begin{${n}}`, detail: cls === 'proof' ? 'proof' : 'numbered', type: 'class',
         apply: snippet(envSource(cls, label, '${1:…}')),
-      })),
+      }))),
     };
   }
   m = ctx.matchBefore(/\[\[[^\]\n|]*/);
@@ -134,8 +144,8 @@ async function completions(ctx) {
   if (m && (m.to - m.from > 1 || ctx.explicit)) {
     return {
       from: m.from,
-      options: CMDS.map(([c, snip, note]) => ({
-        label: `\\${c}`, detail: note || undefined, type: 'keyword', tex: texPreview(c, snip),
+      options: [...TEXT, ...CMDS].map(([c, snip, note], i) => ({
+        label: `\\${c}`, detail: note || undefined, type: 'keyword', tex: i < TEXT.length ? '' : texPreview(c, snip),
         apply: snip ? snippet(snip) : `\\${c}`,
       })),
     };
@@ -182,7 +192,19 @@ export const FORMAT = {
   math: (v) => wrapSel(v, '$', '$', 'x'),
   display: (v) => insertBlock(v, '$$\n  a \\otimes b\n$$', 5, 17),
   link: (v) => wrapSel(v, '[[', ']]', 'page name'),
-  heading: (v) => prefixLines(v, (l) => (/^#{2,5}\s/.test(l) ? l.replace(/^(#+)/, '$1#') : /^#{6}\s/.test(l) ? l.replace(/^#+\s/, '') : `## ${l}`)),
+  // what the lines are: '#' a title, '##' a section title… nothing: body text (\section{…} counts as one too)
+  block: (v, kind) => prefixLines(v, (l) => { const text = l.replace(/^#{1,6}\s+/, '').replace(/^\\(?:sub)*section\*?\{(.*)\}\s*$/, '$1'); const no = { h1: 1, h2: 2, h3: 3, h4: 4 }[kind]; return no ? `${'#'.repeat(no)} ${text}` : text; }),
+  align: (v, side) => {
+    const { state } = v;
+    const a = state.doc.lineAt(state.selection.main.from), b = state.doc.lineAt(state.selection.main.to);
+    // aligned lines stand in a block of their own; asking again changes that block
+    if (a.number > 1 && /^\+-- \{: \.align-\w+\}$/.test(state.doc.line(a.number - 1).text)) {
+      const head = state.doc.line(a.number - 1);
+      v.dispatch({ changes: { from: head.from, to: head.to, insert: `+-- {: .align-${side}}` } });
+    } else v.dispatch({ changes: [{ from: a.from, insert: `${a.number > 1 && state.doc.line(a.number - 1).text.trim() ? '\n' : ''}+-- {: .align-${side}}\n` }, { from: b.to, insert: `\n=--${b.number < state.doc.lines && state.doc.line(b.number + 1).text.trim() ? '\n' : ''}` }] });
+    v.focus();
+    return true;
+  },
   list: (v) => prefixLines(v, (l) => (/^\* /.test(l) ? l.slice(2) : `* ${l}`)),
   olist: (v) => prefixLines(v, (l, i) => (/^\d+\. /.test(l) ? l.replace(/^\d+\. /, '') : `${i + 1}. ${l}`)),
   quote: (v) => prefixLines(v, (l) => (/^> /.test(l) ? l.slice(2) : `> ${l}`)),
@@ -192,10 +214,11 @@ export const FORMAT = {
 };
 
 /* ---------- Editor factory ---------- */
-export function createSourceEditor({ parent, doc = '', onChange, onSave, compact = false, placeholder = '' }) {
+export function createSourceEditor({ parent, doc = '', onChange, onSave, onCaret, compact = false, placeholder = '' }) {
   const exts = [
     history(), drawSelection(), indentOnInput(), bracketMatching(), closeBrackets(), highlightSelectionMatches(),
-    nlab, syntaxHighlighting(style), EditorView.lineWrapping,
+    nlab, syntaxHighlighting(style), EditorView.lineWrapping, search({ top: true }),
+    EditorState.phrases.of({ next: 'Next', previous: 'Previous', replace: 'Replace', 'replace all': 'Replace all', 'Find': 'Find in the source', 'Replace': 'Replace with' }),
     autocompletion({
       override: [completions], activateOnTyping: true, icons: false,
       addToOptions: [{ render: (c) => { const s = document.createElement('span'); s.className = 'cm-tex'; s.innerHTML = c.tex || ''; return s; }, position: 20 }],
@@ -205,7 +228,7 @@ export function createSourceEditor({ parent, doc = '', onChange, onSave, compact
       { key: 'Mod-k', run: FORMAT.link }, { key: 'Mod-s', run: () => { onSave?.(); return true; } },
       ...closeBracketsKeymap, ...completionKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab,
     ]),
-    EditorView.updateListener.of((u) => { if (u.docChanged) onChange?.(u.state.doc.toString()); }),
+    EditorView.updateListener.of((u) => { if (u.docChanged) onChange?.(u.state.doc.toString()); if (u.docChanged || u.selectionSet) onCaret?.(u.state.doc.lineAt(u.state.selection.main.head).text); }),
   ];
   if (!compact) exts.push(lineNumbers(), highlightActiveLine(), highlightActiveLineGutter());
   if (placeholder) exts.push(cmPlaceholder(placeholder));

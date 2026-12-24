@@ -12,6 +12,7 @@ the content pipeline, see the [main README](../README.md).
 - [Shared helpers](#shared-helpers)
 - [Recipes](#recipes)
 - [The library, as a worked example](#the-library-as-a-worked-example)
+- [The editor](#the-editor)
 - [Saved preferences](#saved-preferences)
 - [Before you push](#before-you-push)
 - [Troubleshooting](#troubleshooting)
@@ -86,8 +87,12 @@ Interactive pages keep a plain `state` object and a `render()` function: an even
 | Search suggestions in every search box | `src/ui/suggest.js` |
 | The search menu (`/`): the rows shown before typing | `START` in `src/ui/suggest.js` |
 | Recent searches (this browser, or the account when signed in) | `src/core/recent-searches.js` |
-| Hero symbols and the page each one opens | `SYMBOLS` in `src/ui/sky.js` |
-| Editor | `src/pages/editor/` (`editor.js` workspace, `visual.js` visual mode) |
+| Symbols behind the headers, by page, and where each one leads | `src/ui/symbols.js`; the light itself in `src/ui/sky.js` |
+| What scrolling does on the home page | `src/pages/home/scroll.js` |
+| Editor | `src/pages/editor/`, see [The editor](#the-editor) |
+| Charts: drawing and animation | `src/ui/chart.js` |
+| Keyboard shortcuts | the `onKeys({…})` call of that page; in the editor the `KEYS` table in `editor.js` |
+| Reactions and the press-and-hold sheet | `src/ui/hold.js`, used in `forum/index.js` and `library/index.js` |
 | Write page, drafts list | `src/pages/wiki/write.js` |
 | Forum | `src/pages/forum/` |
 | CQTS | `src/pages/cqts/`: people in `people.js`, the quantum computer in `cryostat.js` |
@@ -159,7 +164,8 @@ Use variables, not fixed colours, and dark mode mostly takes care of itself.
 | `--paper`, `--paper-2`, `--surface` | page background, quiet fill, cards and inputs |
 | `--ink`, `--ink-2`, `--muted`, `--faint` | text, from strongest to weakest |
 | `--rule`, `--outline` | hairlines, control borders |
-| `--primary` | accent |
+| `--primary` | chosen or main controls: the same as ink. Controls are black and white |
+| `--hue` | the page's own colour, for symbols, search marks and links under the pointer, never for buttons |
 | `--fill`, `--fill-2` | neutral background of quiet controls; the chosen one of several is solid ink. No tinted, see-through pills with coloured text |
 | `--display`, `--ui`, `--text`, `--mono` | headings, interface, reading text (all Geist, loaded in `fonts.css`), code |
 | `--btn-r`, `--sci-r`, `--sci-card` | corner radius of buttons and fields (pills), of small tags, of cards |
@@ -191,6 +197,13 @@ The inline scripts run before the first paint, so the page never flashes the wro
 | `fillPreview(el, name)` | `ui/preview.js` | puts an article's first sentences into `el` |
 | `countUp(el, value)` | `ui/count-up.js` | number that counts up when scrolled into view |
 | `sky(header, …)` | `ui/sky.js` | moving light and symbols behind a header |
+| `onKeys({ 'mod+k': fn })` | `ui/keys.js` | shortcuts; `showKeys()` opens the sheet that lists them |
+| `onHold(root, selector, open)` | `ui/hold.js` | press and hold, with mouse, finger or right click |
+| `ask({ … })`, `fieldError(input, text)` | `ui/ask.js` | the site's own dialog and error message, instead of the browser's |
+| `tour(steps)` | `ui/tour.js` | the short tour of the editor for a first visit |
+| `readData(file)` | `core/data-file.js` | rows of a CSV, TSV, JSON or Excel file |
+| `keepImage(file)`, `publishImages(source)` | `core/images.js` | pictures wait in the browser and are uploaded when the page is published |
+| `mark(…)`, `markOf(…)` | `core/marks.js` | personal signs and bookmarks in the library, only in this browser |
 | `phrase(text)` | `core/tex.js` | a title or excerpt with its formulas as readable text, never code |
 | `esc(text)` | `core/nlab.js` | escapes text for HTML |
 | `pageUrl(name)` | `core/nlab.js` | address of an article |
@@ -219,6 +232,8 @@ from `ICONS`, or `icons()` was not called after inserting it.
 <button type="button" class="tbtn"><i data-lucide="shuffle"></i><span>Random page</span></button>
 <a class="tbtn primary" href="write"><i data-lucide="pen-line"></i><span>Write</span></a>
 ```
+
+`.go` is a quiet link with an icon, `.solid` the filled button. The icon stands right beside the text, without a disc or arrow.
 
 ### Change the top bar or footer
 
@@ -267,6 +282,31 @@ sorting and "Show more".
 **The books** are real 3D boxes. If one cannot be hovered or clicked, something flat in the same row is lying over it: rows
 have `pointer-events: none` and books `auto` for that reason.
 
+**A link to a page in a book** (`?sub=…&page=…`) opens the book, also for someone who usually sees the list.
+
+| Also | Role |
+|---|---|
+| `src/pages/library/solid.js` | draws a book as a lit, rounded solid |
+| `src/pages/library/leaf.js` | the page that bends as it turns |
+
+## The editor
+
+| File in `src/pages/editor/` | Role |
+|---|---|
+| `editor.js` | the workspace: toolbar, modes, outline, shortcuts, “/” menu, tour, saving, publishing |
+| `visual.js` | Text mode: the article itself, edited in place, block by block; untouched blocks keep their exact source |
+| `object-menu.js` | the toolbar of a picture, table or chart that was clicked |
+| `picture.js`, `data.js` | the dialogs for a picture and for a data file |
+| `notes.js` | side notes and suggestions, right of the page |
+
+Text and LaTeX mode edit one source. After a change, open a long page with `?suggest`, change one word and look at
+“Changes”: only that line may differ.
+
+A chart is a table in a block: `+-- {: .chart .column}` … `=--`; other kinds are `bar`, `line`, `points` and `pie`. On the
+original nLab it shows as the table. Text around an object is `+-- {: .wrap-left …}` or `.wrap-right`.
+
+Publishing pictures needs `supabase/images.sql` in the database. Without it, a page with a new picture stays a draft and says so.
+
 ## Saved preferences
 
 Kept in the browser's `localStorage`. To see the site as a new visitor, open a private window.
@@ -275,6 +315,8 @@ Kept in the browser's `localStorage`. To see the site as a new visitor, open a p
 |---|---|
 | `nlab-mode` | light or dark; absent means "follow the computer" |
 | `nlab-library-view` | `traditional` or `playful` |
+| `nlab-editor-tour` | the editor's tour was shown |
+| `nlab-marks` | signs and bookmarks in the library, kept topics of the forum |
 | `nlab-focus-read`, `nlab-focus-intro` | ADHD reading, and whether its introduction was shown |
 | `nlab:article:v1:…`, `nlab:swr:v1:…` | cached public data, safe to delete |
 
@@ -287,6 +329,7 @@ There is no automated test suite or linter for the interface, so check by hand:
 - [ ] light and dark mode
 - [ ] a phone-sized window (about 390 px), with no sideways scrolling
 - [ ] keyboard only: Tab reaches everything and the focus is visible
+- [ ] pictures in dark mode: drawings are adapted, photographs on people's pages are not
 - [ ] no errors in the browser console
 - [ ] `npm run build` finishes; `npm run preview` if you touched links, routes or `vite.config.js`
 

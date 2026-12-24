@@ -7,6 +7,7 @@ import '../styles/nav-pill.css'; // the top bar shrinks into a pill on scroll
 import { attachSuggest, START } from './suggest.js';
 import { dbEnabled, subscribe } from '../core/db.js';
 import './account.js';
+import './ask.js';
 import { go } from '../core/navigate.js';
 import {
   createIcons, Search, ArrowRight, ArrowUpRight, Sigma, Atom, Lightbulb, BookOpen, BookMarked, PenLine, Quote,
@@ -15,10 +16,11 @@ import {
   ChevronLeft, Globe, Telescope, Infinity as InfinityIcon,
   Pencil, Bold, Italic, Link, Heading2, List, ListOrdered, Radical, SquareFunction, Save, X, Eye, GitCompare,
   Upload, Copy, Check, Code, Info, RotateCcw, FileCode,
-  LogIn, Inbox, Hash, Plus, Send, ArrowLeft, MessageSquarePlus, Undo2, Redo2, Type, ChevronDown, PanelRight, Keyboard,
+  LogIn, FileSpreadsheet, Bookmark, Heart, SmilePlus, Reply, Compass, Inbox, Hash, Plus, Send, ArrowLeft, MessageSquarePlus, Undo2, Redo2, Type, ChevronDown, PanelRight, Keyboard,
   CircleHelp, Trash2, ListTree, Omega, TextQuote, Clock, Dices, FilePlus2, CircleCheck, CloudUpload,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, CornerDownLeft,
-  Play, Moon, Sun, BookText, Menu, User, Split, FlaskConical, Tag, SlidersHorizontal, Filter, MailCheck, Bell, CornerDownRight, Pilcrow, Heading3, Heading4, Mail, MoveHorizontal, Scan, ZoomIn, ZoomOut, Square, Table, Triangle, MoveRight, Image, Minus,
+  ChevronUp, ChartColumn, ChartBar, ChartLine, ChartScatter, ChartPie,
+  Play, Moon, Sun, BookText, Menu, User, Split, FlaskConical, Tag, SlidersHorizontal, Filter, MailCheck, Bell, LogOut, CornerDownRight, Pilcrow, Heading3, Heading4, Mail, MoveHorizontal, Scan, ZoomIn, ZoomOut, Square, Table, Triangle, MoveRight, Image, Minus,
 } from 'lucide';
 
 const ICONS = {
@@ -28,10 +30,11 @@ const ICONS = {
   Infinity: InfinityIcon,
   Pencil, Bold, Italic, Link, Heading2, List, ListOrdered, Radical, SquareFunction, Save, X, Eye, GitCompare,
   Upload, Copy, Check, Code, Info, RotateCcw, FileCode,
-  LogIn, Inbox, Hash, Plus, Send, ArrowLeft, MessageSquarePlus, Undo2, Redo2, Type, ChevronDown, PanelRight, Keyboard,
+  LogIn, FileSpreadsheet, Bookmark, Heart, SmilePlus, Reply, Compass, Inbox, Hash, Plus, Send, ArrowLeft, MessageSquarePlus, Undo2, Redo2, Type, ChevronDown, PanelRight, Keyboard,
   CircleHelp, Trash2, ListTree, Omega, TextQuote, Clock, Dices, FilePlus2, CircleCheck, CloudUpload,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, CornerDownLeft,
-  Play, Moon, Sun, BookText, Menu, User, Split, FlaskConical, Tag, SlidersHorizontal, Filter, MailCheck, Bell, CornerDownRight, Pilcrow, Heading3, Heading4, Mail, MoveHorizontal, Scan, ZoomIn, ZoomOut, Square, Table, Triangle, MoveRight, Image, Minus,
+  ChevronUp, ChartColumn, ChartBar, ChartLine, ChartScatter, ChartPie,
+  Play, Moon, Sun, BookText, Menu, User, Split, FlaskConical, Tag, SlidersHorizontal, Filter, MailCheck, Bell, LogOut, CornerDownRight, Pilcrow, Heading3, Heading4, Mail, MoveHorizontal, Scan, ZoomIn, ZoomOut, Square, Table, Triangle, MoveRight, Image, Minus,
 };
 // Re-run after inserting markup that contains <i data-lucide="…">
 export const icons = () => createIcons({ icons: ICONS });
@@ -89,7 +92,8 @@ const searchForms = (root) => $$('form[role="search"]', root).forEach((f) => f.a
 }));
 searchForms(nav);
 addEventListener('keydown', (e) => {
-  if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && !/input|textarea|select/i.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable) {
+  if (e.defaultPrevented || document.body.classList.contains('ws-open') || document.querySelector('dialog[open]')) return;
+  if (((e.key === '/' && !e.metaKey && !e.ctrlKey) || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && !/input|textarea|select/i.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable) {
     e.preventDefault();
     // focusing opens the search menu; on the home page it is the large field's, unless that is scrolled away
     const large = document.querySelector('.big-search'), inBar = document.querySelector('.nav-search');

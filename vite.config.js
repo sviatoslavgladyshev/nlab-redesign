@@ -126,5 +126,6 @@ export default defineConfig(({ command, mode }) => {
     plugins: [cleanUrls(base), wholeFirstPaint],
     server: { port: 5173, open: true, proxy: nlabProxy },
     preview: { port: 4173, proxy: nlabProxy },
+    build: { manifest: true }, // scripts/seo.mjs reads from it which files each view needs
   };
 });

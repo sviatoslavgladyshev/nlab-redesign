@@ -1,25 +1,15 @@
-// The light behind the page headers: it spreads softly from the title, and mathematical symbols drift out of it.
+// The light behind the page headers: it spreads softly from the title, and signs drift out of it: each page has its own (symbols.js).
 // There is one, in the frame of the app (#sky in index.html); when the page changes it moves to the new header, taking
-// its size, place and colour. Each symbol is a link to the nLab page about it; it stops and shows the page's name under
-// the pointer. The light is computed on a small grid and scaled up, so it costs almost nothing. With reduced motion the
+// its size, place and colour. Each is a link; it stops
+// and shows where it leads under the pointer. The light is computed on a small grid and scaled up, so it costs almost nothing. With reduced motion the
 // picture is still, and the symbols can be clicked all the same. It rests while off the screen.
 //   const refresh = sky(header, { around: '.title, .search' });   // a view names its header; refresh() after changes
 //   stage(root)                                                   // the router: light the header of this view, if it has one
 import 'katex/dist/katex.min.css'; // the symbols are set in KaTeX's fonts
-import { pageUrl } from '../core/nlab.js';
+import { symbolsOf } from './symbols.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// [symbol, KaTeX font, nLab page]
-const SYMBOLS = [
-  ['∫', 'KaTeX_Size2', 'integral'], ['∞', 'KaTeX_Main', '(infinity,1)-category'], ['∂', 'KaTeX_Main', 'derivative'], ['⊗', 'KaTeX_Main', 'tensor product'],
-  ['∇', 'KaTeX_Main', 'covariant derivative'], ['π', 'KaTeX_Math', 'homotopy group'], ['ψ', 'KaTeX_Math', 'quantum state'], ['∑', 'KaTeX_Size2', 'dependent sum'],
-  ['⊣', 'KaTeX_Main', 'adjunction'], ['λ', 'KaTeX_Math', 'lambda-calculus'], ['≃', 'KaTeX_Main', 'homotopy equivalence'], ['ℏ', 'KaTeX_AMS', "Planck's constant"],
-  ['Ω', 'KaTeX_Main', 'loop space'], ['∀', 'KaTeX_Main', 'universal quantifier'], ['∮', 'KaTeX_Size2', 'holonomy'], ['↪', 'KaTeX_Main', 'monomorphism'],
-  ['ω', 'KaTeX_Math', 'symplectic manifold'], ['∃', 'KaTeX_Main', 'existential quantifier'], ['⊢', 'KaTeX_Main', 'judgment'], ['∏', 'KaTeX_Size2', 'dependent product'],
-  ['φ', 'KaTeX_Math', 'scalar field'], ['⊕', 'KaTeX_Main', 'direct sum'], ['Γ', 'KaTeX_Main', 'global section'], ['ℵ', 'KaTeX_Main', 'cardinal number'],
-  ['∘', 'KaTeX_Main', 'composition'], ['Δ', 'KaTeX_Main', 'simplex category'], ['⋊', 'KaTeX_AMS', 'semidirect product'], ['θ', 'KaTeX_Math', 'theta function'],
-];
 // the paper, and the three colours of the light (r, g, b)
 const LIGHT = { base: [255, 255, 255], a: [188, 211, 252], b: [208, 218, 252], c: [208, 233, 250], strength: 0.72 };
 const DARK = { base: [0, 0, 0], a: [22, 48, 104], b: [24, 36, 92], c: [10, 50, 84], strength: 0.7 };
@@ -96,7 +86,7 @@ const room = (x, y, pad) => {
   const dx = Math.max(box.l - x, 0, x - box.r), dy = Math.max(box.t - y, 0, y - box.b);
   return smooth((Math.min(x, W - x) - 12) / 40) * smooth((y - 80) / 40) * smooth((H - y - 20) / 60) * smooth((Math.hypot(dx, dy) - pad) / 45);
 };
-let next = 0;
+let next = 0, signs = [];
 const flock = [];
 function launch(s, age = 0) {
   let best = null, score = -1;
@@ -106,20 +96,21 @@ function launch(s, age = 0) {
     const gap = Math.min(400, ...flock.filter((o) => o !== s && o.life).map((o) => Math.hypot(o.tx - x, o.ty - y))) * (0.8 + 0.2 * Math.random());
     if (gap > score) { score = gap; best = [x, y]; }
   }
-  while (flock.some((o) => o !== s && o.sym === SYMBOLS[next % SYMBOLS.length][0])) next++; // never two of a kind
-  const [sym, font, page] = SYMBOLS[next++ % SYMBOLS.length], near = Math.random() ** 1.5, phone = W < 760;
+  for (let k = 0; k < signs.length && flock.some((o) => o !== s && o.sym === signs[next % signs.length][0]); k++) next++; // two of a kind only if there are not enough
+  const [sym, font, name, href] = signs[next++ % signs.length], drawn = sym[0] === '<', near = Math.random() ** 1.5, phone = W < 760;
   const [tx, ty] = best || [-99, -99], cx = (box.l + box.r) / 2, cy = (box.t + box.b) / 2;
   // it sets out from where the line to that place leaves the headline and search field
   const edge = Math.min((box.r - box.l) / 2 / Math.max(1, Math.abs(tx - cx)), (box.b - box.t) / 2 / Math.max(1, Math.abs(ty - cy)), 1);
   Object.assign(s, { sym, near, age, tx, ty, sx: cx + (tx - cx) * edge, sy: cy + (ty - cy) * edge, life: best ? 18 + Math.random() * 12 : 2,
     size: ((phone ? 22 : 28) + (phone ? 20 : 44) * near) * (options.size || 1), turn: (Math.random() - 0.5) * 0.4, lit: 0 });
-  s.el.href = pageUrl(page);
+  s.el.href = href;
   s.el.style.fontSize = `${s.size}px`;
-  s.glyph.textContent = sym;
+  if (drawn) s.glyph.innerHTML = sym; else s.glyph.textContent = sym;
   s.glyph.style.setProperty('--soft', `${(0.9 + s.size * 0.022).toFixed(2)}px`);
-  s.glyph.style.fontFamily = `${font}, KaTeX_Main, serif`;
+  s.glyph.style.fontFamily = font === 'Geist' ? 'var(--display)' : `${font}, KaTeX_Main, serif`;
+  s.glyph.style.fontWeight = font === 'Geist' ? 600 : '';
   s.glyph.style.fontStyle = font === 'KaTeX_Math' ? 'italic' : '';
-  s.name.textContent = page;
+  s.name.textContent = name;
   s.name.style.top = `calc(100% + ${font === 'KaTeX_Size2' ? Math.round(s.size * 0.55) : 0}px)`; // the tall signs hang below their line
   s.x = s.sx; s.y = s.sy;
 }
@@ -178,23 +169,37 @@ function measure() {
   queue();
 }
 function scatter() {
-  const count = Math.round(Math.min(20, Math.max(7, (W * H) / 60000)));
+  const count = signs.length && Math.round(Math.min(20, Math.max(7, (W * H) / 60000)));
   while (flock.length > count) flock.pop().el.remove();
   while (flock.length < count) add();
   for (const s of flock) { launch(s); s.age = s.life * (reduce ? 0.6 : 0.05 + Math.random() * 0.7); }
 }
+// an article names its symbols once its text is here, which may be before it is on the stage
+let named = null; // [address, symbols]
+export function show(list) {
+  named = [location.pathname, list];
+  if (!hero || turning || String(list) === String(signs)) return;
+  signs = list; next = 0;
+  if (!W) return;
+  scatter(); queue();
+  if (!reduce) layer.animate({ opacity: [0, 1] }, { duration: 900, easing: 'ease-out' });
+}
+const BASE = new URL(document.baseURI).pathname;
+let turning = false; // the router is between two views: the symbols wait for stage()
+export const clearStage = () => { turning = true; };
 const resizing = new ResizeObserver(() => measure());
 export function stage(root) {
-  on = root;
-  const next = [...headers.keys()].find((el) => root.contains(el)) || null, was = hero;
+  on = root; turning = false;
+  const header = [...headers.keys()].find((el) => root.contains(el)) || null, was = hero;
   if (was) resizing.unobserve(was);
-  hero = next; options = headers.get(next) || {};
+  hero = header; options = headers.get(header) || {};
   readPalette();
-  if (!next) { host.classList.add('is-off'); snap = true; return; }
+  if (!header) { host.classList.add('is-off'); snap = true; return; }
   if (!visible || !was) snap = true; // nothing to grow out of
-  W = H = 0; // other symbols for another header
+  signs = symbolsOf(location.pathname.slice(BASE.length)) || (named?.[0] === location.pathname ? named[1] : []); next = Math.floor(Math.random() * signs.length);
+  W = H = 0; // other signs for another page
   measure();
-  resizing.observe(next);
+  resizing.observe(header);
   if (!reduce) layer.animate({ opacity: [0, 1] }, { duration: 700, easing: 'ease-out' });
 }
 addEventListener('modechange', () => { readPalette(); queue(); });

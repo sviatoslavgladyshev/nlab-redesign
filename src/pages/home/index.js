@@ -1,10 +1,11 @@
-// Home page: the hero with its search field, the fields, and the latest posts.
+// Home page: the hero with its search field, the fields, and the latest posts. What moves as you scroll is in scroll.js.
 import { sky } from '../../ui/sky.js';
 import { esc } from '../../core/nlab.js';
 import { attachSuggest, START } from '../../ui/suggest.js';
 import { latestPosts } from '../../core/forum-data.js';
 import { go } from '../../core/navigate.js';
 import { fieldArt } from '../../ui/field-art.js';
+import { scrollScenes } from './scroll.js';
 export { default as html } from './view.html?raw';
 export { default as css } from './home.css?inline';
 
@@ -52,7 +53,10 @@ export function init(view) {
     view.querySelectorAll('.hf-n[data-field]').forEach((el) => { el.textContent = `${counts[+el.dataset.field].toLocaleString('en')} pages`; });
   }).catch(() => {}));
 
+  const follow = scrollScenes(view);
+
   function enter() {
+    follow();
     const hash = decodeURIComponent(location.hash.slice(1));
     if (cqtsAnchors.includes(hash)) go(`cqts/${location.search}${hash === 'cqts' ? '' : `#${hash}`}`, { replace: true });
   }

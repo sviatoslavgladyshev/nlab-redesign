@@ -8,20 +8,21 @@ import { currentUser, dbEnabled, myPublications } from '../../core/db.js';
 import { drafts as draftStore, draftsSynced } from '../../core/drafts.js';
 import { PAGE_STARTERS, starterSource } from './templates.js';
 import { articleEditorOptions, loadArticle } from './article.js';
+import { ask, clearFieldError } from '../../ui/ask.js';
 import { withPageLoading } from '../../ui/page-loading.js';
 
-const titleHint = 'Use the name of the concept, result or person, as you would in a dictionary.';
-const titleConflict = (name) => `<strong>Page already exists</strong> <a href="${esc(pageUrl(name))}">${esc(name)}</a> is already in the wiki. Choose another title, or <a href="${esc(pageUrl(name, 'suggest'))}">suggest an edit</a>.`;
+const titleHint = 'The name of a concept, result or person, as in a dictionary';
+const titleConflict = (name) => `<strong>“${esc(name)}” is already written.</strong> <a href="${esc(pageUrl(name))}">Read it</a>, <a href="${esc(pageUrl(name, 'suggest'))}">suggest an edit</a>, or choose another title.`;
 
 function renderDrafts() {
   const list = $('#draft-list');
   if (!list) return;
   const sync = $('.w-sync');
-  const syncMessage = draftsSynced()
-    ? 'Drafts sync with your account.'
-    : 'Saved in this browser. <button type="button" class="linkish" data-acct="in">Sign in</button> to keep them on every device.';
-  if (sync.innerHTML !== syncMessage) sync.innerHTML = syncMessage;
   const drafts = draftStore.list();
+  const syncMessage = !dbEnabled || draftsSynced() ? ''
+    : `<button type="button" class="linkish" data-acct="in">Sign in</button> to keep your drafts on every device and to see the pages you published.`;
+  if (sync.innerHTML !== syncMessage) sync.innerHTML = syncMessage;
+  $('#drafts').hidden = !drafts.length && location.hash !== '#drafts';
   const html = drafts.length ? `<ul>${drafts.map((d) => {
         const excluded = isExcludedPage(d.name);
         const editUrl = esc(excluded ? `write?${new URLSearchParams({ 'from-draft': d.name })}` : pageUrl(d.name, 'edit'));
@@ -48,30 +49,28 @@ export function renderWrite() {
   const body = $('#a-body');
   body.classList.add('loaded', 'is-search');
   body.innerHTML = `
-    <section class="w-create" aria-label="New page">
-      <form class="w-form" id="w-form">
-        <label class="w-title"><input id="w-name" type="text" placeholder="Title of your page" aria-label="Title" autocomplete="off" aria-describedby="w-hint" required><button class="tbtn primary" type="submit"><span>Start writing</span></button></label>
-        <p class="w-hint" id="w-hint" role="status">${copyDraft ? `Choose a new title for a copy of your “${esc(copyFrom)}” draft.` : titleHint}</p>
-      </form>
-      ${copyDraft ? '' : `<div class="w-gallery" role="group" aria-label="Begin with">${PAGE_STARTERS.map(({ id, title, sections }, i) => `
+    <form class="w-form" id="w-form" aria-label="New page">
+      <input id="w-name" type="text" placeholder="Title of your page" aria-label="Title" autocomplete="off" aria-describedby="w-hint" maxlength="300" data-need="Give your page a title first" required>
+      <p class="w-hint" id="w-hint" role="status">${copyDraft ? `Choose a new title for a copy of your “${esc(copyFrom)}” draft.` : titleHint}</p>
+      ${copyDraft ? '' : `<div class="w-gallery" role="group" aria-label="Start from">${PAGE_STARTERS.map(({ id, title, sections }, i) => `
         <button class="w-starter" type="button" data-starter="${id}" aria-pressed="${!i}">
-          <span class="w-sheet" aria-hidden="true">${sections.map((heading) => `<b>${heading}</b><i></i><i></i>`).join('')}</span>
+          <span class="w-sheet" aria-hidden="true"><strong></strong>${sections.map((heading) => `<b>${heading}</b><i></i>`).join('') || '<em></em>'}</span>
           <span class="w-starter-title">${title}</span>
         </button>`).join('')}</div>`}
-    </section>
+      <p class="w-go"><button class="solid" type="submit"><i data-lucide="pen-line"></i>Start writing</button><a class="go" href="library/?kind=s"><i data-lucide="flask-conical"></i>Practise in the sandbox</a></p>
+    </form>
     <div class="w-drafts" id="mine">
-      <section id="drafts">
+      <section id="drafts" hidden>
         <h2>Your drafts</h2>
-        <p class="w-sync"></p>
         <p role="status" class="w-draft-status" hidden></p>
         <div id="draft-list"></div>
       </section>
-      <section class="w-publications" id="publications">
+      <section class="w-publications" id="publications" hidden>
         <h2>Your publications</h2>
         <div id="publication-list" aria-live="polite"></div>
       </section>
-    </div>
-    <p class="w-try">Only trying things out? Use a <a href="library/?kind=s">sandbox page</a>.</p>`;
+      <p class="w-sync"></p>
+    </div>`;
   icons();
   const draftSection = $('#mine');
   renderDrafts();
@@ -91,14 +90,15 @@ export function renderWrite() {
     if (!button) return;
     const name = button.dataset.deleteDraft;
     const where = draftsSynced() ? 'from this browser and your account' : 'from this browser';
-    if (!confirm(`Permanently delete the “${name}” draft ${where}?`)) return;
+    if (!await ask({ title: `Delete “${name}”?`, text: `The draft is removed ${where} for good.`, yes: 'Delete', no: 'Keep it', icon: 'trash-2', danger: true })) return;
     button.disabled = true;
     draftStatus.hidden = false;
     draftStatus.textContent = 'Deleting draft…';
     try {
       await draftStore.remove(name);
       renderDrafts();
-      draftStatus.textContent = 'Draft deleted.';
+      draftStatus.hidden = true;
+      toast('Draft deleted.');
     } catch (error) {
       draftStatus.textContent = error.message || 'Could not delete this draft.';
       button.disabled = false;
@@ -124,7 +124,12 @@ export function renderWrite() {
   };
   if (copyDraft && !section) input.focus();
   let t;
+  // the sheets carry the title as it is typed
+  const names = [...body.querySelectorAll('.w-sheet strong')];
+  const showName = () => { for (const el of names) el.textContent = input.value.trim() || 'Title'; };
+  showName();
   input.addEventListener('input', () => {
+    showName();
     clearTimeout(t);
     showTitleMatch(null);
     t = setTimeout(async () => {
@@ -172,6 +177,8 @@ export function renderWrite() {
         throw new Error('Could not save the draft in this browser.');
       }
       input.value = '';
+      showName();
+      clearFieldError();
       showTitleMatch(null);
       openWorkspaceEditor(openWorkspace, { name: q, original: '', start: source, isNew: true }, '#drafts');
     } catch (error) {
@@ -241,7 +248,8 @@ function finishReturn(section) {
   history.replaceState(null, '', new URL(`write${section}`, document.baseURI));
   document.title = 'Write a page — nLab';
   renderDrafts();
-  $(section)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  loadPublications($('#publication-list'));
+  $(section)?.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
 
 addEventListener('popstate', (event) => {
@@ -287,6 +295,9 @@ function renderPublications(list, pages) {
 async function loadPublications(list) {
   if (!list) return;
   const user = currentUser();
+  const wanted = location.hash === '#publications';
+  const section = $('#publications');
+  section.hidden = !wanted;
   if (!dbEnabled || !user) {
     delete list.dataset.rendered;
     list.innerHTML = `<p class="w-none">${dbEnabled ? '<button type="button" class="linkish" data-acct="in">Sign in</button> to see the pages you published.' : 'Not available right now.'}</p>`;
@@ -295,7 +306,8 @@ async function loadPublications(list) {
   const key = `nlab-publications:${user.id}`;
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key)); } catch { /* storage unavailable */ }
-  if (Array.isArray(cached)) renderPublications(list, cached);
+  const show = (pages) => { renderPublications(list, pages); section.hidden = !wanted && !pages.length; };
+  if (Array.isArray(cached)) show(cached);
   else {
     delete list.dataset.rendered;
     list.innerHTML = `<div class="w-skel" aria-label="Loading your publications">${'<span></span>'.repeat(3)}</div>`;
@@ -303,7 +315,7 @@ async function loadPublications(list) {
   try {
     const pages = await fetchPublications(user.id, key);
     if (!list.isConnected || currentUser()?.id !== user.id) return;
-    renderPublications(list, pages);
+    show(pages);
   } catch {
     if (!Array.isArray(cached) && list.isConnected && currentUser()?.id === user.id) list.textContent = 'Could not load your publications.';
   }

@@ -176,7 +176,7 @@ export function fieldArt(root = document) {
     if (!f.model.still || !f.vertices) load(f);
     gl.bindBuffer(gl.ARRAY_BUFFER, f.vertices); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, f.indices);
     attrs.forEach(([at, n, offset]) => gl.vertexAttribPointer(at, n, gl.FLOAT, false, 28, offset));
-    const y = f.angle, x = f.model.tilt, [cy, sy, cx, sx] = [cos(y), sin(y), cos(x), sin(x)];
+    const y = f.angle + (f.el.spin || 0), x = f.model.tilt, [cy, sy, cx, sx] = [cos(y), sin(y), cos(x), sin(x)];
     gl.uniformMatrix3fv(turn, false, [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy]);
     paint(f);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -185,14 +185,14 @@ export function fieldArt(root = document) {
   };
   const frame = (now) => {
     queued = false;
-    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0), shown = fields.filter((f) => f.visible);
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0), shown = fields.filter((f) => f.visible && !f.el.hasAttribute('data-off'));
     last = now;
     for (const f of shown) {
       f.speed += ((f.hover ? 2.6 : 1) - f.speed) * (1 - Math.exp(-dt * 4)); // it turns faster under the pointer
       if (!reduce) { f.time += dt; f.angle += dt * 0.38 * f.speed; }
       draw(f);
     }
-    if (shown.length && !reduce) queue();
+    if (!reduce && fields.some((f) => f.visible)) queue();
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
 
