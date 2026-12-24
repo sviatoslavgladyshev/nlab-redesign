@@ -7,8 +7,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>(function(){var m=null;try{m=localStorage.getItem('nlab-mode')}catch(e){}if(m!=='dark'&&m!=='light')m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.mode=m;var v=null;try{v=localStorage.getItem('nlab-library-view')}catch(e){}document.documentElement.dataset.libView=v==='playful'?'playful':'traditional'})();</script>
 <style>html:not(.ready) :is(#view,body>footer){visibility:hidden}.brand-mark{width:29px;height:28px}</style>
-  <script type="module" blocking="render" crossorigin src="/nlab-redesign/assets/index-CqVQqLh9.js"></script>
-  <link rel="stylesheet" crossorigin href="/nlab-redesign/assets/index-D6cKnxxl.css">
+  <script type="module" blocking="render" crossorigin src="/nlab-redesign/assets/index-C-FA1nem.js"></script>
+  <link rel="stylesheet" crossorigin href="/nlab-redesign/assets/index-CZtOzb8R.css">
+<link rel="modulepreload" crossorigin href="assets/home-DBHhBAO3.js">
+<link rel="modulepreload" crossorigin href="assets/field-art-NDKjaL9F.js">
 <title>nLab — the open wiki for mathematics and physics</title>
 <meta name="description" content="Read and write the nLab: 20,000+ pages on mathematics and physics from the higher-structures point of view. Search, browse by field and author, discuss in the forum, and edit with LaTeX.">
 <link rel="canonical" href="https://sviatoslavgladyshev.github.io/nlab-redesign/">
@@ -57,28 +59,39 @@
   <div class="wrap hero-center">
     <h1 class="title">
       <span class="t-lead">A wiki-lab for</span>
-      <span class="t-main">mathematics <span class="t-arrow"><span class="t-and">and</span><svg viewBox="0 0 96 28" aria-hidden="true"><path pathLength="1" d="M2 14H93"/><path pathLength="1" d="M81 3C84 9 88 12.5 94 14C88 15.5 84 19 81 25"/></svg></span> physics</span>
+      <span class="t-main"><span class="t-left">mathematics</span> <span class="t-amp">&amp;</span> <span class="t-right">physics</span></span>
     </h1>
     <form class="big-search" role="search">
-      <i data-lucide="search"></i>
       <input type="search" placeholder="Search 20,000 pages" aria-label="Search the nLab">
-      <button type="submit" aria-label="Search"><i data-lucide="arrow-right"></i></button>
+      <button type="submit" aria-label="Search"><i data-lucide="search"></i></button>
     </form>
   </div>
 </section>
 
-<section class="hm" id="browse">
-  <div class="wrap">
-    <h2>Browse by field</h2>
-    <div class="hm-fields">
-      <a class="hm-field" href="library/?field=0"><b>Category theory</b><span class="hf-n" data-field="0"></span></a>
-      <a class="hm-field" href="library/?field=2"><b>Homotopy &amp; topology</b><span class="hf-n" data-field="2"></span></a>
-      <a class="hm-field" href="library/?field=9"><b>Physics</b><span class="hf-n" data-field="9"></span></a>
-      <a class="hm-field" href="library/?field=6"><b>Logic &amp; foundations</b><span class="hf-n" data-field="6"></span></a>
-      <a class="hm-field" href="library/?field=3"><b>Geometry</b><span class="hf-n" data-field="3"></span></a>
-      <a class="hm-field" href="library/?field=1"><b>Algebra</b><span class="hf-n" data-field="1"></span></a>
+<section class="hm hm-stage" id="browse">
+  <div class="hm-pin">
+    <div class="wrap">
+      <div class="hm-index">
+        <h2>Browse by field</h2>
+        <ol class="hm-names">
+          <li><a href="library/?field=0"><b>Category theory</b><span class="hf-n" data-field="0"></span></a></li>
+          <li><a href="library/?field=2"><b>Homotopy &amp; topology</b><span class="hf-n" data-field="2"></span></a></li>
+          <li><a href="library/?field=9"><b>Physics</b><span class="hf-n" data-field="9"></span></a></li>
+          <li><a href="library/?field=6"><b>Logic &amp; foundations</b><span class="hf-n" data-field="6"></span></a></li>
+          <li><a href="library/?field=3"><b>Geometry</b><span class="hf-n" data-field="3"></span></a></li>
+          <li><a href="library/?field=1"><b>Algebra</b><span class="hf-n" data-field="1"></span></a></li>
+        </ol>
+        <a class="go" href="library/"><i data-lucide="library"></i>All fields</a>
+      </div>
+      <div class="hm-models" aria-hidden="true">
+        <a class="hm-field" href="library/?field=0" tabindex="-1"></a>
+        <a class="hm-field" href="library/?field=2" tabindex="-1"></a>
+        <a class="hm-field" href="library/?field=9" tabindex="-1"></a>
+        <a class="hm-field" href="library/?field=6" tabindex="-1"></a>
+        <a class="hm-field" href="library/?field=3" tabindex="-1"></a>
+        <a class="hm-field" href="library/?field=1" tabindex="-1"></a>
+      </div>
     </div>
-    <a class="go" href="library/">All fields<i aria-hidden="true"></i></a>
   </div>
 </section>
 
@@ -86,14 +99,14 @@
   <div class="wrap hm-narrow">
     <h2>Recent posts</h2>
     <ol class="hm-posts" id="posts" aria-live="polite"><li class="posts-loading">Loading…</li></ol>
-    <a class="go" href="forum/">All posts<i aria-hidden="true"></i></a>
+    <a class="go" href="forum/"><i data-lucide="messages-square"></i>All posts</a>
   </div>
 </section>
 
 <section class="hm hm-write" id="contribute">
   <div class="wrap">
-    <h2 class="title"><span class="t-lead">Know something the nLab doesn’t?</span> <span class="t-main">idea <span class="t-arrow"><span class="t-and">to</span><svg viewBox="0 0 96 28" aria-hidden="true"><path pathLength="1" d="M2 14H93"/><path pathLength="1" d="M81 3C84 9 88 12.5 94 14C88 15.5 84 19 81 25"/></svg></span> page</span></h2>
-    <p class="hm-pair"><a class="solid" href="write">Start writing</a><a class="go" href="wiki/HowTo/">How it works<i aria-hidden="true"></i></a></p>
+    <h2 class="title"><span class="t-lead">Know something the nLab doesn’t?</span> <span class="t-main"><span class="t-left">Write it</span> <span class="t-right">down</span></span></h2>
+    <p class="hm-pair"><a class="solid" href="write"><i data-lucide="pen-line"></i>Start writing</a><a class="go" href="wiki/HowTo/"><i data-lucide="book-open"></i>How it works</a></p>
   </div>
 </section>
 </main>
