@@ -95,7 +95,7 @@ body.home .hero-v3 { min-height: 100svh; padding-top: calc(64px + 56px); }
 /* ---------- hero: light and symbols that spread from the headline and search field (ui/sky.js) ---------- */
 html[data-theme] body.home .hero-v3 {
   box-sizing: border-box; min-height: 100svh; padding: 84px 0 max(130px, 20svh); border-bottom: 0; background: var(--paper);
-  overflow: visible; z-index: 2; /* the search panel may hang over the next section */
+  overflow: visible; overflow-x: clip; z-index: 2; /* the search panel may hang over the next section; the parting headline must not widen the page */
 }
 html[data-theme] body.home .hero-v3 .hero-center { max-width: 1000px; }
 html[data-theme] body.home .hero-v3 .hero-center::before { content: none; }
@@ -140,7 +140,15 @@ html[data-theme] body.home .hero-v3 .big-search button[type="submit"]:hover { tr
 .hm .hm-pair .go { margin: 0; }
 
 /* fields: a stage that stays while you scroll through them (scroll.js); the names on the left, a turning model (field-art.js) on the right */
-.hm-stage { height: 380vh; padding: 0; text-align: left; }
+.hm-stage { position: relative; height: 750vh; padding: 0; text-align: left; } /* long enough that one flick of a trackpad doesn't run past all the fields */
+/* on touch screens a flick stops at every field; with a mouse such stops would hold the wheel back */
+.hm-stops { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  html:has(body.home .hm-stage) { scroll-snap-type: y proximity; }
+  .hm-stage { height: 600vh; height: 600svh; }
+  .hm-stops { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(6, 1fr); pointer-events: none; }
+  .hm-stops i { scroll-snap-align: start; scroll-snap-stop: always; }
+}
 .hm-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; align-items: center; }
 .hm-pin .wrap { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 24px; }
 .hm-index { position: relative; z-index: 1; padding-top: 40px; }
@@ -177,7 +185,6 @@ html[data-theme] body.home .hm-write .title { font-size: clamp(48px, 7.4vw, 108p
 @media (max-width: 760px) {
   .hm { padding: 52px 0; }
   .hm h2:not(.title) { margin-bottom: 36px; font-size: 26px; }
-  .hm-stage { height: 340vh; }
   .hm-pin .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .hm-models { order: -1; width: min(320px, 38svh); }
   .hm-index { padding-top: 0; }
