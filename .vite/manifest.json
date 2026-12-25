@@ -11,29 +11,29 @@
     "file": "assets/field-art-DiarG-8B.js",
     "name": "field-art"
   },
-  "_keys-DsWdkF3Y.js": {
-    "file": "assets/keys-DsWdkF3Y.js",
+  "_keys-BLcwJ8Bw.js": {
+    "file": "assets/keys-BLcwJ8Bw.js",
     "name": "keys",
     "imports": [
       "index.html"
     ]
   },
-  "_marks-PgqHCk3L.js": {
-    "file": "assets/marks-PgqHCk3L.js",
+  "_marks-BufQQY6f.js": {
+    "file": "assets/marks-BufQQY6f.js",
     "name": "marks",
     "imports": [
       "index.html"
     ]
   },
-  "_page-loading-BhB3nDZV.js": {
-    "file": "assets/page-loading-BhB3nDZV.js",
+  "_page-loading-PjVJVFHg.js": {
+    "file": "assets/page-loading-PjVJVFHg.js",
     "name": "page-loading",
     "imports": [
       "index.html"
     ]
   },
-  "_preview-ttYoKbWR.js": {
-    "file": "assets/preview-ttYoKbWR.js",
+  "_preview-CPyYSNLn.js": {
+    "file": "assets/preview-CPyYSNLn.js",
     "name": "preview",
     "imports": [
       "_rolldown-runtime-DK3Fl9T5.js",
@@ -45,14 +45,14 @@
       "node_modules/@retorquere/bibtex-parser/dist/bibtex_parser_bg.wasm?url"
     ]
   },
-  "_render-p4g_zNJo.js": {
-    "file": "assets/render-p4g_zNJo.js",
+  "_render-CaXeFvRU.js": {
+    "file": "assets/render-CaXeFvRU.js",
     "name": "render",
     "imports": [
       "_rolldown-runtime-DK3Fl9T5.js",
       "index.html",
-      "_preview-ttYoKbWR.js",
-      "_page-loading-BhB3nDZV.js"
+      "_preview-CPyYSNLn.js",
+      "_page-loading-PjVJVFHg.js"
     ]
   },
   "_rolldown-runtime-DK3Fl9T5.js": {
@@ -64,7 +64,7 @@
     "name": "tex"
   },
   "index.html": {
-    "file": "assets/index-D5l74R61.js",
+    "file": "assets/index-BpGF1F3w.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -174,7 +174,7 @@
     ]
   },
   "node_modules/@codemirror/commands/dist/index.js": {
-    "file": "assets/dist-BAvo_AyT.js",
+    "file": "assets/dist-DObiKWzc.js",
     "name": "dist",
     "src": "node_modules/@codemirror/commands/dist/index.js",
     "isDynamicEntry": true,
@@ -572,7 +572,7 @@
     "isDynamicEntry": true
   },
   "src/core/search-engine.js": {
-    "file": "assets/search-engine-CpW3F09g.js",
+    "file": "assets/search-engine-Atanv1-l.js",
     "name": "search-engine",
     "src": "src/core/search-engine.js",
     "isDynamicEntry": true,
@@ -599,7 +599,7 @@
     ]
   },
   "src/pages/cqts/index.js": {
-    "file": "assets/cqts-JA9b0VLM.js",
+    "file": "assets/cqts-DLujvBX4.js",
     "name": "cqts",
     "src": "src/pages/cqts/index.js",
     "isDynamicEntry": true,
@@ -617,18 +617,18 @@
     ]
   },
   "src/pages/editor/editor.js": {
-    "file": "assets/editor-BfHELccR.js",
+    "file": "assets/editor-D3emLPPV.js",
     "name": "editor",
     "src": "src/pages/editor/editor.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_preview-ttYoKbWR.js",
+      "_preview-CPyYSNLn.js",
       "src/ui/codemirror.js",
       "src/pages/editor/visual.js",
-      "_render-p4g_zNJo.js",
-      "_keys-DsWdkF3Y.js",
-      "_page-loading-BhB3nDZV.js",
+      "_render-CaXeFvRU.js",
+      "_keys-BLcwJ8Bw.js",
+      "_page-loading-PjVJVFHg.js",
       "_tex-BlkS5Kea.js"
     ],
     "dynamicImports": [
@@ -636,36 +636,36 @@
     ]
   },
   "src/pages/editor/visual.js": {
-    "file": "assets/visual--_fvKk2n.js",
+    "file": "assets/visual-UNVMZHkA.js",
     "name": "visual",
     "src": "src/pages/editor/visual.js",
     "isDynamicEntry": true,
     "imports": [
       "_tex-BlkS5Kea.js",
-      "_preview-ttYoKbWR.js",
-      "_render-p4g_zNJo.js",
+      "_preview-CPyYSNLn.js",
+      "_render-CaXeFvRU.js",
       "index.html",
       "src/ui/codemirror.js"
     ]
   },
   "src/pages/forum/index.js": {
-    "file": "assets/forum-Cm-kd1ku.js",
+    "file": "assets/forum-Djx8o4kr.js",
     "name": "forum",
     "src": "src/pages/forum/index.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_page-loading-BhB3nDZV.js",
+      "_page-loading-PjVJVFHg.js",
       "_tex-BlkS5Kea.js",
-      "_marks-PgqHCk3L.js",
-      "_keys-DsWdkF3Y.js"
+      "_marks-BufQQY6f.js",
+      "_keys-BLcwJ8Bw.js"
     ],
     "dynamicImports": [
       "src/ui/codemirror.js"
     ]
   },
   "src/pages/home/index.js": {
-    "file": "assets/home-CSj7oiZ0.js",
+    "file": "assets/home-BfInuxln.js",
     "name": "home",
     "src": "src/pages/home/index.js",
     "isDynamicEntry": true,
@@ -675,32 +675,32 @@
     ]
   },
   "src/pages/library/book.js": {
-    "file": "assets/book-Vrr9P91i.js",
+    "file": "assets/book-Cr39PuD9.js",
     "name": "book",
     "src": "src/pages/library/book.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_render-p4g_zNJo.js",
+      "_render-CaXeFvRU.js",
       "src/pages/library/index.js"
     ]
   },
   "src/pages/library/index.js": {
-    "file": "assets/library-DImRtRTU.js",
+    "file": "assets/library-B27DcXBA.js",
     "name": "library",
     "src": "src/pages/library/index.js",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-DK3Fl9T5.js",
       "index.html",
-      "_page-loading-BhB3nDZV.js",
+      "_page-loading-PjVJVFHg.js",
       "_drift-DSaA_hNM.js",
-      "_marks-PgqHCk3L.js",
-      "_keys-DsWdkF3Y.js",
+      "_marks-BufQQY6f.js",
+      "_keys-BLcwJ8Bw.js",
       "_article-C4jD59My.js"
     ],
     "dynamicImports": [
-      "_preview-ttYoKbWR.js",
+      "_preview-CPyYSNLn.js",
       "src/pages/library/book.js"
     ],
     "assets": [
@@ -712,15 +712,15 @@
     "src": "src/pages/library/wood.webp"
   },
   "src/pages/wiki/index.js": {
-    "file": "assets/wiki-D8Die-Hp.js",
+    "file": "assets/wiki-cQylYS2F.js",
     "name": "wiki",
     "src": "src/pages/wiki/index.js",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-DK3Fl9T5.js",
       "index.html",
-      "_page-loading-BhB3nDZV.js",
-      "_render-p4g_zNJo.js",
+      "_page-loading-PjVJVFHg.js",
+      "_render-CaXeFvRU.js",
       "_tex-BlkS5Kea.js",
       "_article-C4jD59My.js"
     ],
@@ -732,33 +732,33 @@
     ]
   },
   "src/pages/wiki/profile.js": {
-    "file": "assets/profile-q074meaa.js",
+    "file": "assets/profile-BKB5pca0.js",
     "name": "profile",
     "src": "src/pages/wiki/profile.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_page-loading-BhB3nDZV.js"
+      "_page-loading-PjVJVFHg.js"
     ]
   },
   "src/pages/wiki/suggestions.js": {
-    "file": "assets/suggestions-BsybrPC6.js",
+    "file": "assets/suggestions-_nAMMS8J.js",
     "name": "suggestions",
     "src": "src/pages/wiki/suggestions.js",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_page-loading-BhB3nDZV.js"
+      "_page-loading-PjVJVFHg.js"
     ],
     "dynamicImports": [
       "src/pages/editor/visual.js",
-      "_preview-ttYoKbWR.js",
-      "_render-p4g_zNJo.js",
+      "_preview-CPyYSNLn.js",
+      "_render-CaXeFvRU.js",
       "src/pages/editor/editor.js"
     ]
   },
   "src/ui/codemirror.js": {
-    "file": "assets/codemirror-BVhLAsDd.js",
+    "file": "assets/codemirror-BTdIyuRD.js",
     "name": "codemirror",
     "src": "src/ui/codemirror.js",
     "isDynamicEntry": true,
